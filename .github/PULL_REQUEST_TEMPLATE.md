@@ -12,6 +12,7 @@ Before submitting your PR, please indicate which issues (in any of the repos) ar
 - [ ] DO make sure that AnyShake Observer can be successfully built. See [builds](https://github.com/anyshake/observer/blob/master/build/README.md).
 - [ ] DO make sure that related issues are opened in other repositories. I.e., the AnyShake Explorer, hardware RC filter cutoff frequency need to be updated accordingly.
 - [ ] AVOID breaking the continuous integration build.
+- [ ] DO sign the [Contributor License Agreement](https://github.com/anyshake/legal/blob/master/CLA.md) when the CLA bot asks you to. You only need to sign once. See [CONTRIBUTING.md](https://github.com/anyshake/observer/blob/master/CONTRIBUTING.md#contributor-license-agreement).
 
 ## Further comments
 
