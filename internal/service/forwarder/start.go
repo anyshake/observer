@@ -210,6 +210,7 @@ func (a *ForwarderServiceImpl) handleConnection(ctx context.Context, conn net.Co
 		logger.GetLogger(ID).Errorf("%s - failed to subscribe to normal bus: %v", key, err)
 		return
 	}
+	var commands commandReader
 	buf := make([]byte, 64)
 	for useRealtime := false; ; {
 		n, err := conn.Read(buf)
@@ -217,27 +218,28 @@ func (a *ForwarderServiceImpl) handleConnection(ctx context.Context, conn net.Co
 			return
 		}
 
-		cmd := string(buf[:n])
-		switch cmd {
-		case "AT+REALTIME=1\r\n":
-			if !useRealtime {
-				unsubscribeAll()
-				if err := subscribeRealtime(); err != nil {
-					logger.GetLogger(ID).Errorf("%s - failed to subscribe to realtime bus: %v", key, err)
-					return
+		for _, cmd := range commands.feed(buf[:n]) {
+			switch cmd {
+			case "AT+REALTIME=1":
+				if !useRealtime {
+					unsubscribeAll()
+					if err := subscribeRealtime(); err != nil {
+						logger.GetLogger(ID).Errorf("%s - failed to subscribe to realtime bus: %v", key, err)
+						return
+					}
+					useRealtime = true
+					logger.GetLogger(ID).Infof("%s switched to REALTIME bus", key)
 				}
-				useRealtime = true
-				logger.GetLogger(ID).Infof("%s switched to REALTIME bus", key)
-			}
-		case "AT+REALTIME=0\r\n":
-			if useRealtime {
-				unsubscribeAll()
-				if err := subscribeNormal(); err != nil {
-					logger.GetLogger(ID).Errorf("%s - failed to subscribe to normal bus: %v", key, err)
-					return
+			case "AT+REALTIME=0":
+				if useRealtime {
+					unsubscribeAll()
+					if err := subscribeNormal(); err != nil {
+						logger.GetLogger(ID).Errorf("%s - failed to subscribe to normal bus: %v", key, err)
+						return
+					}
+					useRealtime = false
+					logger.GetLogger(ID).Infof("%s switched to NORMAL bus", key)
 				}
-				useRealtime = false
-				logger.GetLogger(ID).Infof("%s switched to NORMAL bus", key)
 			}
 		}
 	}
