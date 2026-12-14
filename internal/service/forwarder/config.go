@@ -114,7 +114,7 @@ func (s *forwarderConfigListenPortImpl) GetVersion() int             { return 0 
 func (s *forwarderConfigListenPortImpl) GetOptions() map[string]any  { return nil }
 func (s *forwarderConfigListenPortImpl) GetDefaultValue() any        { return 30000 }
 func (s *forwarderConfigListenPortImpl) GetDescription() string {
-	return "IP address or hostname for forwarder server to listen, by default, the server will listen on localhost."
+	return "Port for forwarder server to listen, by default, the server will listen on TCP 30000."
 }
 func (s *forwarderConfigListenPortImpl) Init(ctx context.Context, handler *action.Handler) error {
 	if _, err := handler.SettingsInit(ctx, s.GetNamespace(), s.GetKey(), s.GetType(), s.GetVersion(), s.GetDefaultValue()); err != nil {
