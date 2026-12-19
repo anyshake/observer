@@ -151,8 +151,8 @@ jobs:
       - name: Setup Go toolchain (Windows 7)
         if: ${{ matrix.target_id == 'windows7_386' || matrix.target_id == 'windows7_amd64'}}
         run: |
-          curl -L -o /tmp/go-legacy-win7.tar.gz https://github.com/thongtech/go-legacy-win7/releases/download/v1.27.3-1/go-legacy-win7-1.27.3-1.linux_amd64.tar.gz
-          echo "069ceddac4917c528be492e560bb71bcf5c8ed5ff5d952ce1c8519e9b169228e  /tmp/go-legacy-win7.tar.gz" | sha256sum --check
+          curl -L -o /tmp/go-legacy-win7.tar.gz https://github.com/thongtech/go-legacy-win7/releases/download/v1.27.5-1/go-legacy-win7-1.27.5-1.linux_amd64.tar.gz
+          echo "7cecb13530157e53ebce99b911651f308affce166160b8d4013213ef78f9c3bf  /tmp/go-legacy-win7.tar.gz" | sha256sum --check
           tar -xvf /tmp/go-legacy-win7.tar.gz -C $HOME
           rm -f /tmp/go-legacy-win7.tar.gz
           export GOROOT=$HOME/go-legacy-win7
