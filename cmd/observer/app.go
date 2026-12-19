@@ -235,6 +235,7 @@ func appStart(ver *semver.Version, build *unibuild.UniBuild, args arguments) {
 	)
 	notificationHub := notification.NewHub(32)
 
+	watchcat := service_watchcat.New(appCtx, hardwareDevice, actionHandler, timeSrc)
 	serviceMap := map[string]service.IService{
 		service_archiver.ID:   service_archiver.New(appCtx, hardwareDevice, actionHandler, timeSrc),
 		service_forwarder.ID:  service_forwarder.New(appCtx, hardwareDevice, actionHandler, timeSrc),
@@ -251,7 +252,7 @@ func appStart(ver *semver.Version, build *unibuild.UniBuild, args arguments) {
 			actionHandler,
 			timeSrc,
 		),
-		service_watchcat.ID: service_watchcat.New(appCtx, hardwareDevice, timeSrc),
+		service_watchcat.ID: watchcat,
 		service_winston.ID:  service_winston.New(appCtx, hardwareDevice, actionHandler, timeSrc),
 	}
 	var upgradeHelper *upgrade.Helper
@@ -319,6 +320,8 @@ func appStart(ver *semver.Version, build *unibuild.UniBuild, args arguments) {
 		}
 	}()
 
+	hardwareFailed := watchcat.Monitor(hardwareCtx)
+
 	var exitWithReason ExitReason
 	select {
 	case <-signalChan:
@@ -327,7 +330,7 @@ func appStart(ver *semver.Version, build *unibuild.UniBuild, args arguments) {
 	case <-restartChan:
 		exitWithReason = ExitRestart
 		logger.GetLogger(main).Infoln("application restart request received, shutting down...")
-	case <-hardwareCtx.Done():
+	case <-hardwareFailed:
 		exitWithReason = ExitError
 		logger.GetLogger(main).Warnln("fatal error detected (probably hardware connection lost), shutting down...")
 	case err := <-httpErrChan:

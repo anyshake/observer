@@ -1,5 +1,5 @@
 package watchcat
 
 func (s *WatchCatServiceImpl) GetDescription() string {
-	return "Watchdog service for the hardware, it checks the health of the hardware."
+	return "Checks device health and restarts the driver after a connection loss (serial or TCP)."
 }

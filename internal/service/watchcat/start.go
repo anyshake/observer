@@ -28,6 +28,9 @@ func (s *WatchCatServiceImpl) Start(ctx context.Context) error {
 		s.ctx, s.cancelFn = context.WithCancel(s.parentCtx)
 	}
 
+	requests := make(chan chan context.Context)
+	s.requests = requests
+	reconnectTimeout := time.Duration(s.reconnectTimeout) * time.Second
 	runCtx, runCancel := s.ctx, s.cancelFn
 	s.status.SetStartedAt(s.timeSource.Now())
 	s.status.SetIsRunning(true)
@@ -50,6 +53,10 @@ func (s *WatchCatServiceImpl) Start(ctx context.Context) error {
 			select {
 			case <-runCtx.Done():
 				return
+			case result := <-requests:
+				result <- s.reconnect(runCtx, reconnectTimeout)
+				lastUpdatedAt = time.Time{}
+				ticker.Reset(WATCHCAT_CHECK_INTERVAL)
 			case <-ticker.C:
 				status := s.hardwareDev.GetStatus()
 				updatedAt := status.GetUpdatedAt()

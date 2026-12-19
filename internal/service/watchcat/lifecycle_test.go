@@ -11,8 +11,9 @@ import (
 )
 
 func TestLifecycle(t *testing.T) {
+	_, handler := testsupport.OpenDAO(t)
 	hw := testsupport.NewHardware()
-	svc := New(t.Context(), hw, timesource.New(func() time.Time {
+	svc := New(t.Context(), hw, handler, timesource.New(func() time.Time {
 		return time.Date(2026, time.October, 8, 1, 2, 3, 0, time.UTC)
 	}))
 
@@ -36,6 +37,9 @@ func TestLifecycle(t *testing.T) {
 	}
 	if err := svc.Init(t.Context()); err != nil {
 		t.Fatalf("Init() error = %v", err)
+	}
+	if svc.reconnectTimeout != int(WATCHCAT_RECONNECT_TIMEOUT_DEFAULT) {
+		t.Fatalf("reconnect timeout = %d", svc.reconnectTimeout)
 	}
 	if svc.GetStatus().GetIsRunning() {
 		t.Fatal("service is running before Start")
@@ -65,7 +69,7 @@ func TestLifecycle(t *testing.T) {
 }
 
 func TestStopBeforeStart(t *testing.T) {
-	svc := New(t.Context(), testsupport.NewHardware(), timesource.New(nil))
+	svc := New(t.Context(), testsupport.NewHardware(), nil, timesource.New(nil))
 	if err := svc.Stop(t.Context()); err != nil {
 		t.Fatalf("Stop() error = %v", err)
 	}
@@ -77,7 +81,7 @@ func TestStopBeforeStart(t *testing.T) {
 func TestStartFollowsApplicationContext(t *testing.T) {
 	appCtx, cancelApp := context.WithCancel(t.Context())
 	defer cancelApp()
-	svc := New(appCtx, testsupport.NewHardware(), timesource.New(nil))
+	svc := New(appCtx, testsupport.NewHardware(), nil, timesource.New(nil))
 	canceled, cancel := context.WithCancel(t.Context())
 	cancel()
 	if err := svc.Start(canceled); !errors.Is(err, context.Canceled) {

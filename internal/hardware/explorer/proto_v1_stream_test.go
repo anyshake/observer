@@ -44,6 +44,21 @@ func TestV1OpenDecodesWirePackets(t *testing.T) {
 	if err := protocol.SubscribeRealtime("live", func(event Event) { realtime <- event }); err != nil {
 		t.Fatal(err)
 	}
+	// A failed restart followed by a successful one must preserve both subscribers.
+	if err := protocol.Disconnect(); err != nil {
+		t.Fatal(err)
+	}
+	assertStreamWorkersStopped(t, protocol.streamDone, protocol.decoderDone, protocol.ntpDone)
+	protocol.Transport = &fakeTransport{flushErr: errors.New("device disappeared")}
+	if _, _, err := protocol.Open(t.Context()); err == nil {
+		t.Fatal("reopened despite failed flush")
+	}
+	transport = newScriptTransport()
+	transport.delay = 100 * time.Millisecond
+	protocol.Transport = transport
+	if _, _, err := protocol.Open(t.Context()); err != nil {
+		t.Fatal(err)
+	}
 	transport.packets <- make([]byte, 66)
 	wire := buildV1WirePacket(7)
 	for i := 0; i < 10; i++ {

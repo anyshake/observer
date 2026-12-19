@@ -28,11 +28,12 @@ type ExplorerProtoImplV2 struct {
 	Logger          *logger.Adapter
 	TimeSource      *timesource.Source
 
-	Transport  transport.ITransport
-	ntpClient  *ntpclient.Client
-	cancelFn   context.CancelFunc
-	ntpDone    chan struct{}
-	streamDone chan struct{}
+	disconnected bool
+	Transport    transport.ITransport
+	ntpClient    *ntpclient.Client
+	cancelFn     context.CancelFunc
+	ntpDone      chan struct{}
+	streamDone   chan struct{}
 
 	// buf length: 100; ppm window: 60 min
 	clockDriftBuf *ringbuf.Buffer[clockDrift]
@@ -231,10 +232,11 @@ func (g *ExplorerProtoImplV2) Open(ctx context.Context) (context.Context, contex
 	if err := g.Transport.Open(); err != nil {
 		return nil, nil, fmt.Errorf("failed to open transport: %w", err)
 	}
+	g.disconnected = false
 	opened := false
 	defer func() {
 		if !opened {
-			_ = g.Close()
+			_ = g.Disconnect()
 		}
 	}()
 	if err := g.Flush(); err != nil {
@@ -249,9 +251,11 @@ func (g *ExplorerProtoImplV2) Open(ctx context.Context) (context.Context, contex
 	g.ntpClient, g.cancelFn = ntpClient, cancelFn
 
 	g.clockDriftBuf = ringbuf.New[clockDrift](100)
-	g.messageBus = message.NewBus[Event](EXPLORER_STREAM_TOPIC)
+	if g.messageBus == nil {
+		g.messageBus = message.NewBus[Event](EXPLORER_STREAM_TOPIC)
+		g.messageBusRealtime = message.NewBus[Event](EXPLORER_REALTIME_STREAM_TOPIC)
+	}
 	g.groundMotion = newGroundMotion(g.ExplorerOptions.Model)
-	g.messageBusRealtime = message.NewBus[Event](EXPLORER_REALTIME_STREAM_TOPIC)
 	g.deviceStatus.SetUpdatedAt(time.Unix(0, 0))
 	g.deviceConfig.SetProtocol(g.ExplorerOptions.Protocol)
 	g.deviceConfig.SetModel(filepath.Base(g.ExplorerOptions.Model))
@@ -276,7 +280,12 @@ func (g *ExplorerProtoImplV2) Open(ctx context.Context) (context.Context, contex
 	return subCtx, cancelFn, nil
 }
 
-func (g *ExplorerProtoImplV2) Close() error {
+// Disconnect stops the driver but keeps subscriptions alive for the next Open.
+func (g *ExplorerProtoImplV2) Disconnect() error {
+	if g.disconnected {
+		return nil
+	}
+	g.disconnected = true
 	if g.cancelFn != nil {
 		g.cancelFn()
 	}
@@ -293,6 +302,11 @@ func (g *ExplorerProtoImplV2) Close() error {
 	if g.streamDone != nil {
 		<-g.streamDone
 	}
+	return err
+}
+
+func (g *ExplorerProtoImplV2) Close() error {
+	err := g.Disconnect()
 	if g.messageBus != nil {
 		g.messageBus.Close()
 	}
