@@ -31,6 +31,7 @@
             "system": "System"
         },
         "ErrorPage": {
+            "clear_cache": "Clear cache",
             "something_went_wrong": "Oops! Something went wrong.",
             "try_again_later": "Please try to refresh the page or come back later."
         },

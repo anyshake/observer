@@ -156,7 +156,7 @@ func TestPreAuthLimits(t *testing.T) {
 	if err != nil || second.getKeyPairId() != first.getKeyPairId() {
 		t.Fatal(err)
 	}
-	code, _, _, err := service.preAuth("127.0.0.1", time.Minute)
+	code, _, _, err := service.preAuth(t.Context(), "127.0.0.1", time.Minute)
 	if err != nil || code != http.StatusOK {
 		t.Fatalf("preauth = %d %v", code, err)
 	}
@@ -168,7 +168,7 @@ func TestPreAuthLimits(t *testing.T) {
 		}
 		service.authChallengePool.Set(challenge.getChallengeId(), challenge)
 	}
-	code, _, _, err = service.preAuth("127.0.0.1", time.Minute)
+	code, _, _, err = service.preAuth(t.Context(), "127.0.0.1", time.Minute)
 	if err == nil || code != http.StatusServiceUnavailable {
 		t.Fatalf("full challenge pool = %d %v", code, err)
 	}
@@ -223,6 +223,7 @@ func (s *loginSession) rotateChallenge() {
 	if err != nil {
 		panic(err)
 	}
+	challenge.captchaID = "captcha"
 	s.challenge = challenge
 	s.challengeID = challenge.getChallengeId()
 	s.solution = solveChallenge(challenge)

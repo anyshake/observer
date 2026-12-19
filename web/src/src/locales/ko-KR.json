@@ -31,6 +31,7 @@
             "system": "시스템"
         },
         "ErrorPage": {
+            "clear_cache": "캐시 삭제",
             "something_went_wrong": "문제가 발생했습니다.",
             "try_again_later": "페이지를 새로 고치거나 나중에 다시 시도해 주세요."
         },

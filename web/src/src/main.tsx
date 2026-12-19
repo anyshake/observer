@@ -24,7 +24,7 @@ const graphQlClient = new ApolloClient({
 
 createRoot(document.getElementById('root')!).render(
     <AppThemeProvider>
-        <ErrorBoundary fallback={<ErrorPage />}>
+        <ErrorBoundary fallback={<ErrorPage showClearCache />}>
             <ApolloProvider client={graphQlClient}>
                 <RouterWrapper mode={routerConfig.mode} basename={routerConfig.basename}>
                     <App />

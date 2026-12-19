@@ -31,6 +31,7 @@
             "system": "依系統"
         },
         "ErrorPage": {
+            "clear_cache": "清理快取",
             "something_went_wrong": "哎呀！ 出錯了。",
             "try_again_later": "請嘗試重新整理頁面或稍後再回來。"
         },

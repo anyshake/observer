@@ -31,6 +31,7 @@
             "system": "Sistem"
         },
         "ErrorPage": {
+            "clear_cache": "Önbelleği temizle",
             "something_went_wrong": "Hoppa! Bir şeyler ters gitti.",
             "try_again_later": "Lütfen sayfayı yenilemeyi deneyin veya daha sonra tekrar gelin."
         },

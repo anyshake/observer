@@ -10,15 +10,14 @@ import (
 	"github.com/anyshake/observer/internal/dao/action"
 	"github.com/anyshake/observer/internal/server/middleware/auth_jwt"
 	"github.com/anyshake/observer/pkg/timesource"
-	jwt "github.com/appleboy/gin-jwt/v2"
 	"github.com/gin-gonic/gin"
 )
 
-func newTestJWT(handler *action.Handler) (*jwt.GinJWTMiddleware, error) {
-	return auth_jwt.New(timesource.New(time.Now), handler, time.Hour)
+func newTestJWT(handler *action.Handler) (*auth_jwt.Middleware, error) {
+	return auth_jwt.New(timesource.New(time.Now), handler)
 }
 
-func loginForToken(t *testing.T, middleware *jwt.GinJWTMiddleware, userID string) string {
+func loginForToken(t *testing.T, middleware *auth_jwt.Middleware, userID string) string {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	router := gin.New()

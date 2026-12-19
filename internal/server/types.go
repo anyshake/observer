@@ -13,7 +13,6 @@ import (
 )
 
 const (
-	authTimeout       = 24 * time.Hour
 	readHeaderTimeout = 5 * time.Second
 	readTimeout       = 15 * time.Second
 	idleTimeout       = 60 * time.Second

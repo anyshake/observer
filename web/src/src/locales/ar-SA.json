@@ -31,6 +31,7 @@
             "system": "النظام"
         },
         "ErrorPage": {
+            "clear_cache": "مسح ذاكرة التخزين المؤقت",
             "something_went_wrong": "حدث خطأ.",
             "try_again_later": "يرجى تحديث الصفحة أو المحاولة لاحقًا."
         },

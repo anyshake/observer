@@ -31,6 +31,7 @@
             "system": "システム設定"
         },
         "ErrorPage": {
+            "clear_cache": "キャッシュを削除",
             "something_went_wrong": "おっと！ 何か問題が発生しました。",
             "try_again_later": "ページを再読み込みするか、後でもう一度お試しください。"
         },

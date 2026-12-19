@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/anyshake/observer/config"
 	"github.com/anyshake/observer/internal/dao/action"
 	"github.com/anyshake/observer/internal/dao/model"
 	"github.com/anyshake/observer/internal/server/response"
@@ -14,7 +15,37 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func New(timeSource *timesource.Source, actionHandler *action.Handler, expiration time.Duration) (*jwt.GinJWTMiddleware, error) {
+type Middleware struct {
+	*jwt.GinJWTMiddleware
+	handler *action.Handler
+}
+
+// Keep the signing key shared, but snapshot the lifetime for this issuance only.
+func (m *Middleware) issuer(c *gin.Context, message string) *jwt.GinJWTMiddleware {
+	ttl := time.Duration(config.JWTLifetimeHours.Value(c.Request.Context(), m.handler)) * time.Hour
+	issuer := *m.GinJWTMiddleware
+	issuer.TimeoutFunc = func(any) time.Duration { return ttl }
+	respond := func(c *gin.Context, code int, tokenStr string, _ time.Time) {
+		response.Data(c, code, message, token{Token: tokenStr, LifeTime: ttl.Milliseconds()})
+	}
+	issuer.LoginResponse = respond
+	issuer.RefreshResponse = respond
+	return &issuer
+}
+
+func (m *Middleware) LoginHandler(c *gin.Context) {
+	m.issuer(c, "login succeed and token has been created").LoginHandler(c)
+}
+
+func (m *Middleware) RefreshHandler(c *gin.Context) {
+	// gin-jwt's MaxRefresh alone would allow expired short-lived tokens to refresh.
+	m.MiddlewareFunc()(c)
+	if !c.IsAborted() {
+		m.issuer(c, "token has been refreshed").RefreshHandler(c)
+	}
+}
+
+func New(timeSource *timesource.Source, actionHandler *action.Handler) (*Middleware, error) {
 	userCache, err := ristretto.NewCache(&ristretto.Config{
 		NumCounters: 1e6,
 		MaxCost:     1 << 26,
@@ -78,23 +109,10 @@ func New(timeSource *timesource.Source, actionHandler *action.Handler, expiratio
 			}
 			return jwt.MapClaims{UserIdKey: val[UserIdKey]}
 		},
-		LoginResponse: func(c *gin.Context, code int, tokenStr string, t time.Time) {
-			response.Data(c, code, "login succeed and token has been created", token{
-				Token:    tokenStr,
-				LifeTime: expiration.Milliseconds(),
-			})
-		},
-		RefreshResponse: func(c *gin.Context, code int, tokenStr string, t time.Time) {
-			response.Data(c, http.StatusOK, "token has been refreshed", token{
-				Token:    tokenStr,
-				LifeTime: expiration.Milliseconds(),
-			})
-		},
 		Key:         secret,
 		IdentityKey: UserIdKey,
 		Realm:       "anyshake-observer",
-		Timeout:     expiration,
-		MaxRefresh:  expiration,
+		MaxRefresh:  7 * 24 * time.Hour,
 		TimeFunc:    timeSource.Now,
 		TokenLookup: "header: Authorization",
 	})
@@ -107,5 +125,5 @@ func New(timeSource *timesource.Source, actionHandler *action.Handler, expiratio
 		return nil, err
 	}
 
-	return authMiddleware, nil
+	return &Middleware{authMiddleware, actionHandler}, nil
 }

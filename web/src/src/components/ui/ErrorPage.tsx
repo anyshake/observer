@@ -9,7 +9,22 @@ const CodeBlock = lazy(() =>
     import('../widget/CodeBlock').then(({ CodeBlock }) => ({ default: CodeBlock }))
 );
 
+const resetServiceWorkerAndReload = async () => {
+    try {
+        const registration = await navigator.serviceWorker?.getRegistration();
+        if (registration) {
+            await registration.unregister();
+            // Workbox names its default precache by service worker scope.
+            await window.caches?.delete(`workbox-precache-v2-${registration.scope}`);
+        }
+    } catch {
+        // Reload even if browser privacy settings block storage access.
+    }
+    window.location.reload();
+};
+
 interface IErrorPage {
+    readonly showClearCache?: boolean;
     readonly code?: number;
     readonly heading?: string;
     readonly content?: string;
@@ -20,7 +35,7 @@ interface IErrorPage {
     readonly debug?: string;
 }
 
-export const ErrorPage = ({ code, heading, content, action, debug }: IErrorPage) => {
+export const ErrorPage = ({ code, heading, content, action, debug, showClearCache }: IErrorPage) => {
     const { t } = useTranslation();
 
     const currentTime = useMemo(() => Date.now(), []);
@@ -41,6 +56,12 @@ export const ErrorPage = ({ code, heading, content, action, debug }: IErrorPage)
             {action && (
                 <button onClick={action.onClick} className="btn btn-md app-error-back">
                     {action.label}
+                </button>
+            )}
+
+            {showClearCache && (
+                <button onClick={resetServiceWorkerAndReload} className="btn btn-md app-error-back">
+                    {t('components.ErrorPage.clear_cache')}
                 </button>
             )}
 

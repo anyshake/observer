@@ -70,7 +70,7 @@ func (s *HttpServer) Setup(listen string) error {
 		return fmt.Errorf("failed to setup FDSN router: %w", err)
 	}
 
-	jwtHandler, err := auth_jwt.New(s.resolver.TimeSource, s.resolver.ActionHandler, authTimeout)
+	jwtHandler, err := auth_jwt.New(s.resolver.TimeSource, s.resolver.ActionHandler)
 	if err != nil {
 		return fmt.Errorf("failed to create JWT handler: %w", err)
 	}

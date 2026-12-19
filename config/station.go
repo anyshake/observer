@@ -532,5 +532,8 @@ func NewStationConstraints() []IConstraint {
 		&StationLocationCodeConfigConstraintImpl{},
 		&StationChannelCodesConfigConstraintImpl{},
 		&StationFDSNServiceEnabledConfigConstraintImpl{},
+		CaptchaEnabled,
+		JWTLifetimeHours,
+		LoginMessage,
 	}
 }

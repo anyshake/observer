@@ -31,6 +31,7 @@
             "system": "Sistema"
         },
         "ErrorPage": {
+            "clear_cache": "Svuota cache",
             "something_went_wrong": "Si è verificato un errore.",
             "try_again_later": "Prova ad aggiornare la pagina o riprova più tardi."
         },

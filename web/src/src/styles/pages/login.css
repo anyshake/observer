@@ -58,6 +58,11 @@
         @apply text-app-border mt-6;
     }
 
+    .app-login-message {
+        @apply bg-base-200 mt-4 rounded-lg p-3 text-sm whitespace-pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
     .app-login-label {
         @apply text-app-text flex items-center text-sm font-medium;
     }

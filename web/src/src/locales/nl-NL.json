@@ -31,6 +31,7 @@
             "system": "Systeem"
         },
         "ErrorPage": {
+            "clear_cache": "Cache wissen",
             "something_went_wrong": "Er is iets misgegaan.",
             "try_again_later": "Vernieuw de pagina of probeer het later opnieuw."
         },

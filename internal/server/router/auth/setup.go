@@ -58,7 +58,7 @@ func Setup(routerGroup *gin.RouterGroup, actionHandler *action.Handler, jwtMiddl
 			switch requestModel.Action {
 			case "preauth":
 				// Use the TCP peer, not untrusted X-Forwarded-For/X-Real-IP headers.
-				code, msg, res, err := h.preAuth(c.RemoteIP(), 30*time.Second)
+				code, msg, res, err := h.preAuth(c.Request.Context(), c.RemoteIP(), 30*time.Second)
 				if err != nil {
 					logger.GetLogger(LOG_PREFIX).Errorln(err)
 					response.Error(c, code, msg)

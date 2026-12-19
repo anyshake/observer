@@ -48,26 +48,28 @@ export const Login = ({ currentLocale, locales, onSwitchLocale }: ILogin) => {
         challenge_id: '',
         challenge_seed: '',
         captcha_img: '',
+        captcha_enabled: false,
+        login_message: '',
         error: false
     });
     const getPreAuthData = useCallback(
         async (notify: boolean) => {
             setPreAuthExpiresAt(0);
             setCaptchaSecondsRemaining(0);
-            setPreAuthData({
-                public_key: '',
-                captcha_id: '',
+            setPreAuthData((previous) => ({
+                ...previous,
                 challenge_id: '',
-                challenge_seed: '',
                 captcha_img: '',
                 error: false
-            });
+            }));
             const requestFn = async (throwError: boolean) => {
                 const result = await ApiClient.request<{
                     ttl: number;
                     public_key: string;
                     captcha_id: string;
                     captcha_img: string;
+                    captcha_enabled: boolean;
+                    login_message: string;
                     challenge_id: string;
                     challenge_seed: string;
                 }>({
@@ -95,15 +97,12 @@ export const Login = ({ currentLocale, locales, onSwitchLocale }: ILogin) => {
                     : await requestFn(false)
             )!;
             if (res?.data) {
-                const { ttl, public_key, captcha_id, challenge_id, challenge_seed, captcha_img } =
-                    res.data;
+                const { ttl, captcha_img, ...data } = res.data;
                 setPreAuthData({
+                    ...data,
                     error: false,
-                    public_key,
-                    captcha_id,
-                    challenge_id,
-                    challenge_seed,
-                    captcha_img: `data:image/png;base64,${captcha_img}`
+                    captcha_enabled: data.captcha_enabled ?? true,
+                    captcha_img: captcha_img ? `data:image/png;base64,${captcha_img}` : ''
                 });
                 setPreAuthExpiresAt(Date.now() + ttl);
                 setCaptchaSecondsRemaining(Math.ceil(ttl / 1000));
@@ -129,14 +128,14 @@ export const Login = ({ currentLocale, locales, onSwitchLocale }: ILogin) => {
         const interval = window.setInterval(updateCountdown, 1000);
         // Each new captcha gets its own deadline, including manual refreshes.
         const timeout = window.setTimeout(
-            () => getPreAuthData(true),
+            () => getPreAuthData(preAuthData.captcha_enabled),
             Math.max(0, preAuthExpiresAt - Date.now())
         );
         return () => {
             window.clearInterval(interval);
             window.clearTimeout(timeout);
         };
-    }, [preAuthExpiresAt, getPreAuthData]);
+    }, [preAuthExpiresAt, getPreAuthData, preAuthData.captcha_enabled]);
 
     const { setCredential, credential } = useCredentialStore();
     const handleLoginSubmit = async (username: string, password: string, captcha: string) => {
@@ -185,8 +184,10 @@ export const Login = ({ currentLocale, locales, onSwitchLocale }: ILogin) => {
                 nonce: encryptedNonce,
                 secret: encryptedSecret,
                 payload: encryptedPayload,
-                captcha_val: captcha,
-                captcha_id: preAuthData.captcha_id,
+                ...(preAuthData.captcha_enabled && {
+                    captcha_val: captcha,
+                    captcha_id: preAuthData.captcha_id
+                }),
                 challenge_id: preAuthData.challenge_id,
                 challenge_solution: `${nonce}:${hash}`
             }
@@ -252,6 +253,11 @@ export const Login = ({ currentLocale, locales, onSwitchLocale }: ILogin) => {
                                 </div>
                             </div>
                             <hr className="app-login-divider" />
+                            {preAuthData.login_message && (
+                                <p className="app-login-message" dir="auto">
+                                    {preAuthData.login_message}
+                                </p>
+                            )}
                         </div>
 
                         <Formik
@@ -319,80 +325,95 @@ export const Login = ({ currentLocale, locales, onSwitchLocale }: ILogin) => {
                                         />
                                     </div>
 
-                                    <div>
-                                        <label htmlFor="captcha" className="app-login-label">
-                                            <Icon
-                                                className="app-icon-leading"
-                                                path={mdiShieldCheck}
-                                                size={0.8}
-                                            />
-                                            {t('Login.captcha.label')}
-                                            {preAuthData.captcha_img.length > 0 &&
-                                                captchaSecondsRemaining > 0 && (
-                                                    <span className="app-login-captcha-countdown">
-                                                        {t('Login.captcha.countdown', {
-                                                            seconds: captchaSecondsRemaining
-                                                        })}
-                                                    </span>
-                                                )}
-                                        </label>
-                                        <div className="app-login-captcha">
-                                            <Field
-                                                required
-                                                autoComplete="off"
-                                                id="captcha"
-                                                className="input app-input app-login-captcha-input"
-                                                type="text"
-                                                name="captcha"
-                                                disabled={!preAuthData.captcha_img.length}
-                                                placeholder={t(
-                                                    preAuthData.captcha_img.length
-                                                        ? 'Login.captcha.placeholder'
-                                                        : preAuthData.error
-                                                          ? 'Login.captcha.error'
-                                                          : 'Login.captcha.loading'
-                                                )}
-                                            />
-                                            <button
-                                                type="button"
-                                                className="btn app-login-captcha-button"
-                                                disabled={
-                                                    !preAuthData.captcha_img.length &&
-                                                    !preAuthData.error
-                                                }
-                                                onClick={() => {
-                                                    if (
-                                                        preAuthData.captcha_img.length ||
-                                                        preAuthData.error
-                                                    ) {
-                                                        getPreAuthData(true);
+                                    {preAuthData.captcha_enabled && (
+                                        <div>
+                                            <label htmlFor="captcha" className="app-login-label">
+                                                <Icon
+                                                    className="app-icon-leading"
+                                                    path={mdiShieldCheck}
+                                                    size={0.8}
+                                                />
+                                                {t('Login.captcha.label')}
+                                                {preAuthData.captcha_img.length > 0 &&
+                                                    captchaSecondsRemaining > 0 && (
+                                                        <span className="app-login-captcha-countdown">
+                                                            {t('Login.captcha.countdown', {
+                                                                seconds: captchaSecondsRemaining
+                                                            })}
+                                                        </span>
+                                                    )}
+                                            </label>
+                                            <div className="app-login-captcha">
+                                                <Field
+                                                    required
+                                                    autoComplete="off"
+                                                    id="captcha"
+                                                    className="input app-input app-login-captcha-input"
+                                                    type="text"
+                                                    name="captcha"
+                                                    disabled={!preAuthData.captcha_img.length}
+                                                    placeholder={t(
+                                                        preAuthData.captcha_img.length
+                                                            ? 'Login.captcha.placeholder'
+                                                            : preAuthData.error
+                                                              ? 'Login.captcha.error'
+                                                              : 'Login.captcha.loading'
+                                                    )}
+                                                />
+                                                <button
+                                                    type="button"
+                                                    className="btn app-login-captcha-button"
+                                                    disabled={
+                                                        !preAuthData.captcha_img.length &&
+                                                        !preAuthData.error
                                                     }
-                                                }}
-                                            >
-                                                {preAuthData.captcha_img.length ? (
-                                                    <img
-                                                        className="app-login-captcha-image"
-                                                        src={preAuthData.captcha_img}
-                                                        alt={t('Login.captcha.label')}
-                                                    />
-                                                ) : preAuthData.error ? (
-                                                    <Icon
-                                                        className="app-login-captcha-error"
-                                                        path={mdiRefreshCircle}
-                                                    />
-                                                ) : (
-                                                    <span className="loading loading-dots loading-sm app-login-captcha-loading" />
-                                                )}
-                                            </button>
+                                                    onClick={() => {
+                                                        if (
+                                                            preAuthData.captcha_img.length ||
+                                                            preAuthData.error
+                                                        ) {
+                                                            getPreAuthData(true);
+                                                        }
+                                                    }}
+                                                >
+                                                    {preAuthData.captcha_img.length ? (
+                                                        <img
+                                                            className="app-login-captcha-image"
+                                                            src={preAuthData.captcha_img}
+                                                            alt={t('Login.captcha.label')}
+                                                        />
+                                                    ) : preAuthData.error ? (
+                                                        <Icon
+                                                            className="app-login-captcha-error"
+                                                            path={mdiRefreshCircle}
+                                                        />
+                                                    ) : (
+                                                        <span className="loading loading-dots loading-sm app-login-captcha-loading" />
+                                                    )}
+                                                </button>
+                                            </div>
                                         </div>
-                                    </div>
+                                    )}
+
+                                    {!preAuthData.captcha_enabled && preAuthData.error && (
+                                        <button
+                                            type="button"
+                                            className="btn"
+                                            onClick={() => getPreAuthData(false)}
+                                        >
+                                            <Icon path={mdiRefreshCircle} size={1} />
+                                            {t('views.Settings.About.third_party.retry')}
+                                        </button>
+                                    )}
 
                                     <button
                                         className="btn app-button-primary app-button-login"
                                         type="submit"
                                         disabled={
                                             isSubmitting ||
-                                            !preAuthData.captcha_img.length ||
+                                            !preAuthData.challenge_id ||
+                                            (preAuthData.captcha_enabled &&
+                                                !preAuthData.captcha_img) ||
                                             credential.token.length > 0
                                         }
                                     >

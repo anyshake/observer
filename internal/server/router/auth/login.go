@@ -27,7 +27,7 @@ func (h *auth) login(ctx context.Context, sessionId, secret, nonce, challengeId,
 		return status, "", public
 	}
 
-	if sessionId == "" || secret == "" || nonce == "" || challengeId == "" || challengeSolution == "" || captchaId == "" || captchaVal == "" || payload == "" {
+	if sessionId == "" || secret == "" || nonce == "" || challengeId == "" || challengeSolution == "" || payload == "" {
 		return fail(http.StatusBadRequest, errInvalidLoginRequest, "login rejected: missing required fields")
 	}
 	if len(sessionId) > 128 || len(secret) > 344 || len(nonce) != base64.StdEncoding.EncodedLen(encryptedNonceBytes) ||
@@ -54,8 +54,8 @@ func (h *auth) login(ctx context.Context, sessionId, secret, nonce, challengeId,
 		return fail(http.StatusUnauthorized, errAuthenticationFailed, "login rejected: invalid PoW solution")
 	}
 
-	// 3. Verify captcha solution
-	if !verifyCaptchaString(captchaId, captchaVal) {
+	// 3. Only the server-issued challenge determines whether CAPTCHA is required.
+	if challenge.captchaID != "" && (captchaId != challenge.captchaID || captchaVal == "" || !verifyCaptchaString(captchaId, captchaVal)) {
 		return fail(http.StatusUnauthorized, errAuthenticationFailed, "login rejected: invalid captcha")
 	}
 

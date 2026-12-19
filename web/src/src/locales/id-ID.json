@@ -31,6 +31,7 @@
             "system": "Ikuti sistem"
         },
         "ErrorPage": {
+            "clear_cache": "Hapus cache",
             "something_went_wrong": "Ups! Terjadi kesalahan.",
             "try_again_later": "Silakan coba muat ulang halaman atau kembali lagi nanti."
         },

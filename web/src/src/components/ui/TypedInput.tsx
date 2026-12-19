@@ -9,6 +9,9 @@ export type InputType = 'string' | 'string[]' | 'int' | 'int[]' | 'float' | 'flo
 
 interface ITypedInput {
     readonly fieldName: string;
+    readonly caseSensitive?: boolean;
+    readonly min?: number;
+    readonly max?: number;
     readonly placeholder?: string;
     readonly dataType: InputType;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -19,6 +22,9 @@ interface ITypedInput {
 
 export const TypedInput = ({
     fieldName,
+    caseSensitive,
+    min,
+    max,
     options,
     placeholder,
     dataType,
@@ -52,7 +58,7 @@ export const TypedInput = ({
             if (val === null && dataType.endsWith('[]')) {
                 return [];
             }
-            if (dataType === 'string') {
+            if (dataType === 'string' && !caseSensitive) {
                 return (val as string).toLowerCase?.() ?? val;
             }
             if (dataType === 'string[]' && Array.isArray(val)) {
@@ -60,7 +66,7 @@ export const TypedInput = ({
             }
             return val;
         },
-        [dataType]
+        [caseSensitive, dataType]
     );
     useEffect(() => {
         setHasChanged(
@@ -164,13 +170,15 @@ export const TypedInput = ({
                 className="input join-item app-input"
                 placeholder={placeholder}
                 type={inputTypeMap[dataType]}
+                min={min}
+                max={max}
                 value={inputTypeMap[dataType] === 'number' ? (isNaN(value) ? 0 : value) : value}
                 onChange={({ currentTarget }) =>
                     setValue(parseValue(currentTarget.value, dataType))
                 }
             />
         );
-    }, [dataType, inputTypeMap, isArrayType, options, parseValue, placeholder, t, value]);
+    }, [dataType, inputTypeMap, isArrayType, max, min, options, parseValue, placeholder, t, value]);
 
     return (
         <>
@@ -179,7 +187,11 @@ export const TypedInput = ({
                 <button
                     className="btn join-item app-button-apply"
                     onClick={() => onSubmit?.(value)}
-                    disabled={!hasChanged}
+                    disabled={
+                        !hasChanged ||
+                        (min !== undefined && !(value >= min)) ||
+                        (max !== undefined && !(value <= max))
+                    }
                 >
                     <Icon className="app-icon" path={mdiCheck} size={0.9} />
                 </button>

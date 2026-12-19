@@ -31,6 +31,7 @@
             "system": "System"
         },
         "ErrorPage": {
+            "clear_cache": "Cache leeren",
             "something_went_wrong": "Hoppla! Etwas ist schiefgelaufen.",
             "try_again_later": "Bitte versuchen Sie, die Seite neu zu laden oder kommen Sie später wieder."
         },

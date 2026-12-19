@@ -90,6 +90,9 @@ export const Station = () => {
                     </legend>
                     <TypedInput
                         dataType={item.configType}
+                        caseSensitive={item.key === 'login_message'}
+                        min={item.key === 'jwt_lifetime_hours' ? 1 : undefined}
+                        max={item.key === 'jwt_lifetime_hours' ? 168 : undefined}
                         placeholder={item.name}
                         defaultValue={item.currentValue as string}
                         onSubmit={(value) =>

@@ -23,7 +23,7 @@ func TestJWTAndWebsocketAuth(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	middleware, err := New(timesource.New(time.Now), handler, time.Hour)
+	middleware, err := New(timesource.New(time.Now), handler)
 	if err != nil {
 		t.Fatal(err)
 	}

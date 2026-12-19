@@ -31,6 +31,7 @@
             "system": "ตามระบบ"
         },
         "ErrorPage": {
+            "clear_cache": "ล้างแคช",
             "something_went_wrong": "เกิดข้อผิดพลาด",
             "try_again_later": "โปรดลองรีเฟรชหน้าหรือกลับมาใหม่ภายหลัง"
         },

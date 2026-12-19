@@ -31,6 +31,7 @@
             "system": "Systemowy"
         },
         "ErrorPage": {
+            "clear_cache": "Wyczyść pamięć podręczną",
             "something_went_wrong": "Ups! Coś poszło nie tak.",
             "try_again_later": "Proszę odświeżyć stronę lub wrócić później."
         },

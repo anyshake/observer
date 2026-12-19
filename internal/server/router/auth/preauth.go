@@ -2,6 +2,7 @@ package auth
 
 import (
 	"bytes"
+	"context"
 	"encoding/base64"
 	"fmt"
 	"image/color"
@@ -9,6 +10,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/anyshake/observer/config"
 	"github.com/dchest/captcha"
 )
 
@@ -49,7 +51,7 @@ func (h *auth) getSharedKeyPair(ttl time.Duration) (*keyPair, error) {
 	return kp, nil
 }
 
-func (h *auth) preAuth(source string, ttl time.Duration) (code int, msg string, res any, err error) {
+func (h *auth) preAuth(ctx context.Context, source string, ttl time.Duration) (code int, msg string, res any, err error) {
 	if code, err := h.reserveChallenge(source); err != nil {
 		return code, err.Error(), nil, err
 	}
@@ -76,18 +78,21 @@ func (h *auth) preAuth(source string, ttl time.Duration) (code int, msg string, 
 	}
 
 	var buf bytes.Buffer
-	captchaId = captcha.New()
-	captchaDigits := captchaStore.Get(captchaId, false)
-	if captchaDigits == nil {
-		errText := "failed to create captcha"
-		return http.StatusInternalServerError, errText, nil, fmt.Errorf("%s: %w", errText, captcha.ErrNotFound)
-	}
-	captchaImage := captcha.NewImage(captchaId, captchaDigits, captcha.StdWidth, captcha.StdHeight)
-	// Palette index 0 is the background; make it opaque white before encoding.
-	captchaImage.Palette[0] = color.White
-	if err = png.Encode(&buf, captchaImage.Paletted); err != nil {
-		errText := "failed to encode captcha image"
-		return http.StatusInternalServerError, errText, nil, fmt.Errorf("%s: %w", errText, err)
+	captchaEnabled := config.CaptchaEnabled.Value(ctx, h.actionHandler)
+	if captchaEnabled {
+		captchaId = captcha.New()
+		captchaDigits := captchaStore.Get(captchaId, false)
+		if captchaDigits == nil {
+			errText := "failed to create captcha"
+			return http.StatusInternalServerError, errText, nil, fmt.Errorf("%s: %w", errText, captcha.ErrNotFound)
+		}
+		captchaImage := captcha.NewImage(captchaId, captchaDigits, captcha.StdWidth, captcha.StdHeight)
+		// Palette index 0 is the background; make it opaque white before encoding.
+		captchaImage.Palette[0] = color.White
+		if err = png.Encode(&buf, captchaImage.Paletted); err != nil {
+			errText := "failed to encode captcha image"
+			return http.StatusInternalServerError, errText, nil, fmt.Errorf("%s: %w", errText, err)
+		}
 	}
 
 	challenge, err = newAuthChallenge(ttl)
@@ -99,11 +104,13 @@ func (h *auth) preAuth(source string, ttl time.Duration) (code int, msg string, 
 	challenge.captchaID = captchaId
 
 	return http.StatusOK, "successfully created pre-auth key", map[string]any{
-		"ttl":            ttl.Milliseconds(),
-		"public_key":     pemPubKey,
-		"challenge_id":   challengeId,
-		"challenge_seed": base64.StdEncoding.EncodeToString(challenge.seed),
-		"captcha_id":     captchaId,
-		"captcha_img":    base64.StdEncoding.EncodeToString(buf.Bytes()),
+		"ttl":             ttl.Milliseconds(),
+		"public_key":      pemPubKey,
+		"challenge_id":    challengeId,
+		"challenge_seed":  base64.StdEncoding.EncodeToString(challenge.seed),
+		"login_message":   config.LoginMessage.Value(ctx, h.actionHandler),
+		"captcha_enabled": captchaEnabled,
+		"captcha_id":      captchaId,
+		"captcha_img":     base64.StdEncoding.EncodeToString(buf.Bytes()),
 	}, nil
 }
