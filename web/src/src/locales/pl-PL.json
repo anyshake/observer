@@ -22,7 +22,7 @@
             "pgv_unit": "cm/s",
             "pgd_unit": "cm",
             "unavailable": "Brak danych o ruchu gruntu dla tej sekundy",
-            "description": "Szczytowe wartości przyspieszenia, prędkości i przemieszczenia gruntu dla każdej sekundy, obliczone na podstawie metadanych stacji. Znak „-” oznacza brak metadanych lub trwającą stabilizację filtrów."
+            "description": "Szczytowy ruch gruntu na sekundę"
         },
         "ThemeToggle": {
             "label": "Motyw",
@@ -211,9 +211,6 @@
                 "title": "Status usługi",
                 "name": "Usługa",
                 "state": "Stan",
-                "restarts": "Restarty",
-                "started_at": "Ostatnie uruchomienie",
-                "stopped_at": "Ostatnie zatrzymanie",
                 "running": "Działa",
                 "stopped": "Zatrzymana",
                 "empty": "Brak dostępnych usług."
@@ -229,7 +226,6 @@
             },
             "packet_throughput": {
                 "title": "Przepustowość pakietów",
-                "note": "Pakiety na sekundę, ostatnie {{minutes}} min",
                 "collecting": "Zbieranie danych…"
             },
             "system_resources": {
@@ -250,27 +246,19 @@
                 "receiving": "Odbieranie",
                 "waiting": "Oczekiwanie na dane",
                 "stale": "Brak aktualizacji",
-                "unavailable": "Utracono połączenie z serwerem.",
-                "packet_rate": "{{value}} pakietów/s",
-                "last_frame": "Ostatni pakiet o {{time}}"
+                "packet_rate": "{{value}} pakietów/s"
             },
             "time_source": {
                 "title": "Źródło czasu",
-                "unavailable": "Niedostępne, gdy odbiór danych jest przerwany.",
                 "gnss_locked": "GNSS zsynchronizowany",
-                "holdover": "Podtrzymanie",
-                "gnss_locked_note": "Znaczniki czasu są synchronizowane z GNSS PPS.",
-                "holdover_note": "Utracono GNSS; zegar wewnętrzny utrzymuje czas UTC.",
-                "ntp_note": "GNSS wyłączony; znaczniki czasu korzystają z NTP."
+                "holdover": "Podtrzymanie"
             },
-            "reception_errors": {
-                "title": "Błędy odbioru",
-                "note": "Ostatnie {{minutes}} min · {{total}} od startu"
+            "link_quality": {
+                "title": "Jakość łącza"
             },
             "service_summary": {
                 "title": "Usługi",
-                "running_count": "{{running}} / {{total}} działa",
-                "note": "Zatrzymane usługi mogą być celowo wyłączone."
+                "running_count": "{{running}} / {{total}} działa"
             },
             "gnss_status": {
                 "title": "Diagnostyka GNSS",
@@ -280,9 +268,8 @@
                 "pps_age": "Od ostatniego PPS",
                 "valid": "Prawidłowy",
                 "invalid": "Nieprawidłowy",
-                "disabled": "GNSS jest wyłączony w tym urządzeniu; znaczniki czasu są synchronizowane przez NTP.",
-                "pending": "Oczekiwanie na raport diagnostyki GNSS z oprogramowania układowego.",
-                "note": "Pomiary nasycone lub niedostępne są wyświetlane jako N/A; 31+ oznacza co najmniej 31 satelitów."
+                "disabled": "GNSS wyłączony",
+                "pending": "Oczekiwanie na raport diagnostyki GNSS z oprogramowania układowego."
             }
         },
         "NotFound": {

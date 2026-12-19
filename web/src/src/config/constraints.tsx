@@ -14,7 +14,6 @@ export const HomeConstraints = {
     maxGapSeconds: 10,
     staleAfter: 10000,
     linkHistoryRetention: 300,
-    linkHistoryMinutes: 10,
     mapMinZoom: 1,
     mapMaxZoom: 6,
     mapDefaultZoom: 2,

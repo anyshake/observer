@@ -22,7 +22,7 @@
             "pgv_unit": "cm/s",
             "pgd_unit": "cm",
             "unavailable": "No hay datos de movimiento del suelo para este segundo",
-            "description": "Valores máximos por segundo de aceleración, velocidad y desplazamiento del suelo, calculados a partir de los metadatos de la estación. Se muestra «-» cuando no hay metadatos o los filtros aún se están estabilizando."
+            "description": "Movimiento máximo del suelo por segundo"
         },
         "ThemeToggle": {
             "label": "Tema",
@@ -211,9 +211,6 @@
                 "title": "Estado del servicio",
                 "name": "Servicio",
                 "state": "Estado",
-                "restarts": "Reinicios",
-                "started_at": "Último inicio",
-                "stopped_at": "Última parada",
                 "running": "En ejecución",
                 "stopped": "Detenido",
                 "empty": "No hay servicios disponibles."
@@ -229,7 +226,6 @@
             },
             "packet_throughput": {
                 "title": "Rendimiento de paquetes",
-                "note": "Paquetes por segundo, últimos {{minutes}} min",
                 "collecting": "Recopilando datos…"
             },
             "system_resources": {
@@ -250,27 +246,19 @@
                 "receiving": "Recibiendo",
                 "waiting": "Esperando datos",
                 "stale": "Sin actualizar",
-                "unavailable": "Se perdió la conexión con el servidor.",
-                "packet_rate": "{{value}} paq/s",
-                "last_frame": "Último paquete a las {{time}}"
+                "packet_rate": "{{value}} paq/s"
             },
             "time_source": {
                 "title": "Fuente de tiempo",
-                "unavailable": "No disponible mientras la recepción de datos esté interrumpida.",
                 "gnss_locked": "GNSS sincronizado",
-                "holdover": "Mantenimiento",
-                "gnss_locked_note": "Las marcas de tiempo se sincronizan con el PPS del GNSS.",
-                "holdover_note": "GNSS perdido; el reloj interno mantiene la hora UTC.",
-                "ntp_note": "GNSS deshabilitado; las marcas de tiempo usan NTP."
+                "holdover": "Mantenimiento"
             },
-            "reception_errors": {
-                "title": "Errores de recepción",
-                "note": "Últimos {{minutes}} min · {{total}} desde el inicio"
+            "link_quality": {
+                "title": "Calidad del enlace"
             },
             "service_summary": {
                 "title": "Servicios",
-                "running_count": "{{running}} / {{total}} en ejecución",
-                "note": "Los servicios detenidos pueden estar deshabilitados intencionalmente."
+                "running_count": "{{running}} / {{total}} en ejecución"
             },
             "gnss_status": {
                 "title": "Diagnóstico GNSS",
@@ -280,9 +268,8 @@
                 "pps_age": "Desde el último PPS",
                 "valid": "Válido",
                 "invalid": "No válido",
-                "disabled": "El GNSS está deshabilitado en este dispositivo; las marcas de tiempo se sincronizan mediante NTP.",
-                "pending": "Esperando a que el firmware informe del diagnóstico GNSS.",
-                "note": "Las mediciones saturadas o no disponibles se muestran como N/A; 31+ significa al menos 31 satélites."
+                "disabled": "GNSS deshabilitado",
+                "pending": "Esperando a que el firmware informe del diagnóstico GNSS."
             }
         },
         "NotFound": {

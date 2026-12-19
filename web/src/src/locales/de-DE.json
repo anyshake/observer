@@ -22,7 +22,7 @@
             "pgv_unit": "cm/s",
             "pgd_unit": "cm",
             "unavailable": "Keine Bodenbewegungsdaten für diese Sekunde",
-            "description": "Sekündliche Spitzenwerte der Bodenbeschleunigung, -geschwindigkeit und -verschiebung, berechnet anhand der Stationsmetadaten. „-“ wird angezeigt, wenn Metadaten fehlen oder die Filter noch einschwingen."
+            "description": "Sekündliche Spitzenwerte der Bodenbewegung"
         },
         "ThemeToggle": {
             "label": "Design",
@@ -211,9 +211,6 @@
                 "title": "Dienststatus",
                 "name": "Dienst",
                 "state": "Zustand",
-                "restarts": "Neustarts",
-                "started_at": "Zuletzt gestartet",
-                "stopped_at": "Zuletzt gestoppt",
                 "running": "Läuft",
                 "stopped": "Gestoppt",
                 "empty": "Keine Dienste verfügbar."
@@ -229,7 +226,6 @@
             },
             "packet_throughput": {
                 "title": "Paketdurchsatz",
-                "note": "Pakete pro Sekunde, letzte {{minutes}} Min.",
                 "collecting": "Daten werden gesammelt…"
             },
             "system_resources": {
@@ -250,27 +246,19 @@
                 "receiving": "Empfang läuft",
                 "waiting": "Warte auf Daten",
                 "stale": "Keine Aktualisierung",
-                "unavailable": "Die Verbindung zum Server wurde unterbrochen.",
-                "packet_rate": "{{value}} Pakete/s",
-                "last_frame": "Letztes Paket um {{time}}"
+                "packet_rate": "{{value}} Pakete/s"
             },
             "time_source": {
                 "title": "Zeitquelle",
-                "unavailable": "Nicht verfügbar, solange der Datenempfang unterbrochen ist.",
                 "gnss_locked": "GNSS eingerastet",
-                "holdover": "Holdover",
-                "gnss_locked_note": "Zeitstempel werden über GNSS-PPS synchronisiert.",
-                "holdover_note": "GNSS verloren; die interne Uhr hält die UTC-Zeit.",
-                "ntp_note": "GNSS deaktiviert; Zeitstempel stammen von NTP."
+                "holdover": "Holdover"
             },
-            "reception_errors": {
-                "title": "Empfangsfehler",
-                "note": "Letzte {{minutes}} Min. · {{total}} seit Start"
+            "link_quality": {
+                "title": "Verbindungsqualität"
             },
             "service_summary": {
                 "title": "Dienste",
-                "running_count": "{{running}} / {{total}} aktiv",
-                "note": "Gestoppte Dienste können absichtlich deaktiviert sein."
+                "running_count": "{{running}} / {{total}} aktiv"
             },
             "gnss_status": {
                 "title": "GNSS-Diagnose",
@@ -280,9 +268,8 @@
                 "pps_age": "Seit letztem PPS",
                 "valid": "Gültig",
                 "invalid": "Ungültig",
-                "disabled": "GNSS ist auf diesem Gerät deaktiviert; Zeitstempel werden über NTP synchronisiert.",
-                "pending": "Warte darauf, dass die Firmware GNSS-Diagnosedaten meldet.",
-                "note": "Gesättigte oder nicht verfügbare Messwerte werden als N/A angezeigt; 31+ bedeutet mindestens 31 Satelliten."
+                "disabled": "GNSS deaktiviert",
+                "pending": "Warte darauf, dass die Firmware GNSS-Diagnosedaten meldet."
             }
         },
         "NotFound": {

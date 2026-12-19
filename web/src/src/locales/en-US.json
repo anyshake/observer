@@ -22,7 +22,7 @@
             "pgv_unit": "cm/s",
             "pgd_unit": "cm",
             "unavailable": "No ground motion data for this second",
-            "description": "Per-second peak ground acceleration, velocity and displacement computed from station metadata. Shown as \"-\" when metadata is unavailable or filters are still settling."
+            "description": "Per-second peak ground motion"
         },
         "ThemeToggle": {
             "label": "Theme",
@@ -31,7 +31,7 @@
             "system": "System"
         },
         "ErrorPage": {
-            "clear_cache": "Clear cache",
+            "clear_cache": "Clear Cache",
             "something_went_wrong": "Oops! Something went wrong.",
             "try_again_later": "Please try to refresh the page or come back later."
         },
@@ -211,9 +211,6 @@
                 "title": "Service Status",
                 "name": "Service",
                 "state": "State",
-                "restarts": "Restarts",
-                "started_at": "Last started",
-                "stopped_at": "Last stopped",
                 "running": "Running",
                 "stopped": "Stopped",
                 "empty": "No services are available."
@@ -229,7 +226,6 @@
             },
             "packet_throughput": {
                 "title": "Packet Throughput",
-                "note": "Packets per second, last {{minutes}} min",
                 "collecting": "Collecting data…"
             },
             "system_resources": {
@@ -246,43 +242,34 @@
                 "unknown": "Unknown"
             },
             "data_reception": {
-                "title": "Data reception",
+                "title": "Data Reception",
                 "receiving": "Receiving",
                 "waiting": "Waiting for data",
                 "stale": "Not updating",
-                "unavailable": "Connection to the server was lost.",
-                "packet_rate": "{{value}} pkt/s",
-                "last_frame": "Latest packet at {{time}}"
+                "packet_rate": "{{value}} pkt/s"
             },
             "time_source": {
-                "title": "Time source",
-                "unavailable": "Unavailable while data reception is interrupted.",
+                "title": "Time Source",
                 "gnss_locked": "GNSS locked",
-                "holdover": "Holdover",
-                "gnss_locked_note": "Timestamps are disciplined by GNSS PPS.",
-                "holdover_note": "GNSS lost; the internal clock maintains UTC.",
-                "ntp_note": "GNSS disabled; timestamps use NTP."
+                "holdover": "Holdover"
             },
-            "reception_errors": {
-                "title": "Reception errors",
-                "note": "Last {{minutes}} min · {{total}} since start"
+            "link_quality": {
+                "title": "Link Quality"
             },
             "service_summary": {
                 "title": "Services",
-                "running_count": "{{running}} / {{total}} running",
-                "note": "Stopped services may be intentionally disabled."
+                "running_count": "{{running}} / {{total}} running"
             },
             "gnss_status": {
                 "title": "GNSS Diagnostics",
-                "position_fix": "Position fix",
-                "nmea_time": "NMEA time",
+                "position_fix": "Position Fix",
+                "nmea_time": "NMEA Time",
                 "satellites": "Satellites",
-                "pps_age": "Since last PPS",
+                "pps_age": "Since Last PPS",
                 "valid": "Valid",
                 "invalid": "Invalid",
-                "disabled": "GNSS is disabled on this device; sample timestamps are synchronized via NTP.",
-                "pending": "Waiting for the firmware to report GNSS diagnostics.",
-                "note": "Saturated or unavailable measurements show as N/A; 31+ means at least 31 satellites."
+                "disabled": "GNSS disabled",
+                "pending": "Waiting for the firmware to report GNSS diagnostics."
             }
         },
         "NotFound": {
@@ -338,40 +325,40 @@
                 "inquiries": "Inquiries",
                 "license_note": "Distributed under AGPL-3.0-or-later. Contact us for commercial licensing options.",
                 "website": "Website",
-                "source_code": "Source code",
+                "source_code": "Source Code",
                 "third_party": {
-                    "title": "Third-party licenses",
+                    "title": "Third-Party Licenses",
                     "description": "Expand a section below to view license terms and copyright notices for third-party libraries.",
-                    "web": "Web libraries",
-                    "backend": "Go libraries",
+                    "web": "Web Libraries",
+                    "backend": "Go Libraries",
                     "loading": "Loading licenses...",
                     "load_error": "Unable to load license information.",
                     "retry": "Retry"
                 },
                 "upgrade": {
-                    "title": "Software update",
+                    "title": "Software Update",
                     "loading": "Loading",
                     "admin_only": "Only administrators can perform software updates.",
                     "unsupported": "Official upgrades unavailable for this build",
-                    "current": "Current version",
-                    "latest": "Remote version",
-                    "required": "Minimum compatible version",
-                    "eligible": "Eligible for official upgrade",
-                    "applied": "Upgrade applied",
+                    "current": "Current Version",
+                    "latest": "Remote Version",
+                    "required": "Minimum Compatible Version",
+                    "eligible": "Eligible for Official Upgrade",
+                    "applied": "Upgrade Applied",
                     "eligible_yes": "Update available",
                     "eligible_no": "No eligible update",
                     "applied_yes": "Upgrade applied; restart needed",
                     "yes": "Yes",
                     "no": "No",
-                    "check_button": "Check for updates",
+                    "check_button": "Check for Updates",
                     "checking": "Checking...",
-                    "upgrade_button": "Upgrade now",
+                    "upgrade_button": "Upgrade Now",
                     "running": "Upgrade in progress. Progress is available in notifications and application logs.",
-                    "stop_button": "Stop upgrade",
+                    "stop_button": "Stop Upgrade",
                     "cancelling": "Stopping upgrade...",
                     "cancel_requested": "Upgrade cancellation requested.",
                     "queued": "Upgrade queued. Progress will appear in notifications and application logs.",
-                    "confirm_title": "Upgrade application",
+                    "confirm_title": "Upgrade Application",
                     "confirm_message": "Download and apply the official update now? The application will restart after a successful upgrade.",
                     "confirm_button": "Upgrade",
                     "cancel_button": "Cancel",
@@ -380,19 +367,19 @@
             },
             "FDSN": {
                 "title": "FDSN Access Keys",
-                "key": "Key prefix",
+                "key": "Key Prefix",
                 "remark": "Remark",
                 "remark_placeholder": "Enter a remark (optional)",
-                "created_at": "Created at",
-                "expires_at": "Expires at",
+                "created_at": "Created At",
+                "expires_at": "Expires At",
                 "expiration_placeholder": "Choose a time",
                 "status": "Status",
                 "active": "Active",
                 "expired": "Expired",
                 "revoked": "Revoked",
-                "revoked_at": "Revoked at",
+                "revoked_at": "Revoked At",
                 "hide_revoked": "Hide revoked keys",
-                "last_requested_at": "Last recorded request",
+                "last_requested_at": "Last Recorded Request",
                 "user_ip": "Last IP",
                 "actions": "Actions",
                 "never": "Never",
@@ -523,7 +510,7 @@
                     "status_running": "Purging: {{kind}}.",
                     "status_success": "Purge completed: {{kind}}.",
                     "status_failed": "Purge failed: {{kind}}: {{error}}",
-                    "verification_label": "Verification text",
+                    "verification_label": "Verification Text",
                     "verification_help": "Please enter \"{{verificationText}}\" to enable the run button.",
                     "kind_seis_records_full": "Waveform records",
                     "kind_seis_records_by_date": "Waveform records in the specified date range",
@@ -532,11 +519,11 @@
                     "kind_helicorder_full": "Helicorder files",
                     "kind_helicorder_by_date": "Helicorder files in the specified date range",
                     "kind_unknown": "Purge task",
-                    "start_date": "Start date",
-                    "end_date": "End date",
-                    "mode_label": "Purge mode",
+                    "start_date": "Start Date",
+                    "end_date": "End Date",
+                    "mode_label": "Purge Mode",
                     "mode_all": "All",
-                    "mode_range": "Date range"
+                    "mode_range": "Date Range"
                 }
             },
             "Metadata": {

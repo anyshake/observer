@@ -22,7 +22,7 @@
             "pgv_unit": "cm/s",
             "pgd_unit": "cm",
             "unavailable": "لا توجد بيانات لحركة الأرض لهذه الثانية",
-            "description": "القيم القصوى لكل ثانية لتسارع الأرض وسرعتها وإزاحتها، محسوبة من البيانات الوصفية للمحطة. تظهر «-» عند عدم توفر البيانات الوصفية أو أثناء استقرار المرشحات."
+            "description": "ذروة حركة الأرض لكل ثانية"
         },
         "ThemeToggle": {
             "label": "المظهر",
@@ -211,9 +211,6 @@
                 "title": "حالة الخدمات",
                 "name": "الخدمة",
                 "state": "الحالة",
-                "restarts": "مرات إعادة التشغيل",
-                "started_at": "آخر تشغيل",
-                "stopped_at": "آخر إيقاف",
                 "running": "قيد التشغيل",
                 "stopped": "متوقفة",
                 "empty": "لا توجد خدمات متاحة."
@@ -229,7 +226,6 @@
             },
             "packet_throughput": {
                 "title": "معدل الحزم",
-                "note": "الحزم في الثانية، آخر {{minutes}} دقيقة",
                 "collecting": "جارٍ جمع البيانات…"
             },
             "system_resources": {
@@ -250,27 +246,19 @@
                 "receiving": "جارٍ الاستقبال",
                 "waiting": "بانتظار البيانات",
                 "stale": "لا يتم التحديث",
-                "unavailable": "انقطع الاتصال بالخادم.",
-                "packet_rate": "{{value}} حزمة/ث",
-                "last_frame": "آخر حزمة في {{time}}"
+                "packet_rate": "{{value}} حزمة/ث"
             },
             "time_source": {
                 "title": "مصدر الوقت",
-                "unavailable": "غير متاح أثناء انقطاع استقبال البيانات.",
                 "gnss_locked": "GNSS مقفل",
-                "holdover": "الاحتفاظ (Holdover)",
-                "gnss_locked_note": "يتم ضبط الطوابع الزمنية بواسطة PPS من GNSS.",
-                "holdover_note": "فُقد GNSS؛ تحافظ الساعة الداخلية على توقيت UTC.",
-                "ntp_note": "GNSS معطل؛ تستخدم الطوابع الزمنية NTP."
+                "holdover": "الاحتفاظ (Holdover)"
             },
-            "reception_errors": {
-                "title": "أخطاء الاستقبال",
-                "note": "آخر {{minutes}} دقيقة · {{total}} منذ البدء"
+            "link_quality": {
+                "title": "جودة الارتباط"
             },
             "service_summary": {
                 "title": "الخدمات",
-                "running_count": "{{running}} / {{total}} قيد التشغيل",
-                "note": "قد تكون الخدمات المتوقفة معطلة عمدًا."
+                "running_count": "{{running}} / {{total}} قيد التشغيل"
             },
             "gnss_status": {
                 "title": "تشخيص GNSS",
@@ -280,9 +268,8 @@
                 "pps_age": "منذ آخر PPS",
                 "valid": "صالح",
                 "invalid": "غير صالح",
-                "disabled": "GNSS معطل على هذا الجهاز؛ تتم مزامنة الطوابع الزمنية للعينات عبر NTP.",
-                "pending": "بانتظار أن يُبلغ البرنامج الثابت عن تشخيص GNSS.",
-                "note": "تُعرض القياسات المشبعة أو غير المتاحة على أنها N/A؛ وتعني 31+ وجود 31 قمرًا صناعيًا على الأقل."
+                "disabled": "GNSS معطل",
+                "pending": "بانتظار أن يُبلغ البرنامج الثابت عن تشخيص GNSS."
             }
         },
         "NotFound": {

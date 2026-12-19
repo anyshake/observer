@@ -22,7 +22,7 @@
             "pgv_unit": "cm/s",
             "pgd_unit": "cm",
             "unavailable": "Bu saniye için yer hareketi verisi yok",
-            "description": "İstasyon meta verilerinden hesaplanan, her saniye için en yüksek yer ivmesi, hızı ve yer değiştirmesi değerleri. Meta veriler yoksa veya filtreler henüz kararlı duruma gelmediyse \"-\" gösterilir."
+            "description": "Saniyelik en yüksek yer hareketi"
         },
         "ThemeToggle": {
             "label": "Tema",
@@ -211,9 +211,6 @@
                 "title": "Hizmet Durumu",
                 "name": "Hizmet",
                 "state": "Durum",
-                "restarts": "Yeniden başlatma",
-                "started_at": "Son başlatma",
-                "stopped_at": "Son durdurma",
                 "running": "Çalışıyor",
                 "stopped": "Durduruldu",
                 "empty": "Kullanılabilir hizmet yok."
@@ -229,7 +226,6 @@
             },
             "packet_throughput": {
                 "title": "Paket Akışı",
-                "note": "Saniyede paket, son {{minutes}} dk",
                 "collecting": "Veri toplanıyor…"
             },
             "system_resources": {
@@ -250,27 +246,19 @@
                 "receiving": "Alınıyor",
                 "waiting": "Veri bekleniyor",
                 "stale": "Güncellenmiyor",
-                "unavailable": "Sunucuyla bağlantı kesildi.",
-                "packet_rate": "{{value}} paket/sn",
-                "last_frame": "Son paket: {{time}}"
+                "packet_rate": "{{value}} paket/sn"
             },
             "time_source": {
                 "title": "Zaman kaynağı",
-                "unavailable": "Veri alımı kesintiye uğradığında kullanılamaz.",
                 "gnss_locked": "GNSS kilitli",
-                "holdover": "Bekletme (holdover)",
-                "gnss_locked_note": "Zaman damgaları GNSS PPS ile düzenlenir.",
-                "holdover_note": "GNSS kaybedildi; dahili saat UTC zamanını korur.",
-                "ntp_note": "GNSS devre dışı; zaman damgaları NTP kullanır."
+                "holdover": "Bekletme (holdover)"
             },
-            "reception_errors": {
-                "title": "Alım hataları",
-                "note": "Son {{minutes}} dk · başlangıçtan beri {{total}}"
+            "link_quality": {
+                "title": "Bağlantı kalitesi"
             },
             "service_summary": {
                 "title": "Hizmetler",
-                "running_count": "{{running}} / {{total}} çalışıyor",
-                "note": "Durdurulan hizmetler bilerek devre dışı bırakılmış olabilir."
+                "running_count": "{{running}} / {{total}} çalışıyor"
             },
             "gnss_status": {
                 "title": "GNSS Tanılama",
@@ -280,9 +268,8 @@
                 "pps_age": "Son PPS’ten beri",
                 "valid": "Geçerli",
                 "invalid": "Geçersiz",
-                "disabled": "Bu cihazda GNSS devre dışı; zaman damgaları NTP ile senkronize edilir.",
-                "pending": "Donanım yazılımının GNSS tanılama verilerini bildirmesi bekleniyor.",
-                "note": "Doymuş veya kullanılamayan ölçümler N/A olarak gösterilir; 31+ en az 31 uydu anlamına gelir."
+                "disabled": "GNSS devre dışı",
+                "pending": "Donanım yazılımının GNSS tanılama verilerini bildirmesi bekleniyor."
             }
         },
         "NotFound": {

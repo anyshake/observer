@@ -12,7 +12,8 @@
     }
 
     .app-login-artwork {
-        @apply bg-app-sidebar relative hidden min-h-147.5 overflow-hidden rounded-l-xl lg:block;
+        /* Follow the form height, which changes when CAPTCHA is disabled. */
+        @apply bg-app-sidebar relative hidden overflow-hidden rounded-l-xl lg:block;
     }
 
     .app-login-background {

@@ -22,7 +22,7 @@
             "pgv_unit": "cm/s",
             "pgd_unit": "cm",
             "unavailable": "Geen grondbewegingsgegevens voor deze seconde",
-            "description": "Piekwaarden per seconde van grondversnelling, -snelheid en -verplaatsing, berekend uit de stationsmetadata. Er wordt \"-\" getoond als metadata ontbreken of de filters nog niet zijn gestabiliseerd."
+            "description": "Piekgrondbeweging per seconde"
         },
         "ThemeToggle": {
             "label": "Thema",
@@ -211,9 +211,6 @@
                 "title": "Servicestatus",
                 "name": "Service",
                 "state": "Status",
-                "restarts": "Herstarts",
-                "started_at": "Laatst gestart",
-                "stopped_at": "Laatst gestopt",
                 "running": "Actief",
                 "stopped": "Gestopt",
                 "empty": "Geen services beschikbaar."
@@ -229,7 +226,6 @@
             },
             "packet_throughput": {
                 "title": "Pakketdoorvoer",
-                "note": "Pakketten per seconde, laatste {{minutes}} min",
                 "collecting": "Gegevens verzamelen…"
             },
             "system_resources": {
@@ -250,27 +246,19 @@
                 "receiving": "Ontvangen",
                 "waiting": "Wachten op gegevens",
                 "stale": "Niet bijgewerkt",
-                "unavailable": "De verbinding met de server is verbroken.",
-                "packet_rate": "{{value}} pakketten/s",
-                "last_frame": "Laatste pakket om {{time}}"
+                "packet_rate": "{{value}} pakketten/s"
             },
             "time_source": {
                 "title": "Tijdbron",
-                "unavailable": "Niet beschikbaar zolang de gegevensontvangst onderbroken is.",
                 "gnss_locked": "GNSS vergrendeld",
-                "holdover": "Holdover",
-                "gnss_locked_note": "Tijdstempels worden gestuurd door GNSS-PPS.",
-                "holdover_note": "GNSS verloren; de interne klok houdt UTC bij.",
-                "ntp_note": "GNSS uitgeschakeld; tijdstempels gebruiken NTP."
+                "holdover": "Holdover"
             },
-            "reception_errors": {
-                "title": "Ontvangstfouten",
-                "note": "Laatste {{minutes}} min · {{total}} sinds start"
+            "link_quality": {
+                "title": "Verbindingskwaliteit"
             },
             "service_summary": {
                 "title": "Services",
-                "running_count": "{{running}} / {{total}} actief",
-                "note": "Gestopte services kunnen bewust zijn uitgeschakeld."
+                "running_count": "{{running}} / {{total}} actief"
             },
             "gnss_status": {
                 "title": "GNSS-diagnose",
@@ -280,9 +268,8 @@
                 "pps_age": "Sinds laatste PPS",
                 "valid": "Geldig",
                 "invalid": "Ongeldig",
-                "disabled": "GNSS is uitgeschakeld op dit apparaat; tijdstempels worden via NTP gesynchroniseerd.",
-                "pending": "Wachten tot de firmware GNSS-diagnose rapporteert.",
-                "note": "Verzadigde of niet-beschikbare metingen worden als N/A weergegeven; 31+ betekent minstens 31 satellieten."
+                "disabled": "GNSS uitgeschakeld",
+                "pending": "Wachten tot de firmware GNSS-diagnose rapporteert."
             }
         },
         "NotFound": {

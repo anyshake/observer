@@ -15,7 +15,7 @@ var (
 		initial:     true, parse: GetConfigValBool,
 	}
 	JWTLifetimeHours = authSetting[int64]{
-		key: "jwt_lifetime_hours", name: "JWT lifetime (hours)", kind: action.Int,
+		key: "jwt_lifetime_hours", name: "JWT Lifetime (Hours)", kind: action.Int,
 		description: "Lifetime of newly issued and refreshed tokens, in whole hours (1–168).",
 		initial:     24, parse: func(value any) (int64, error) {
 			hours, err := GetConfigValInt64(value)
@@ -27,7 +27,7 @@ var (
 		},
 	}
 	LoginMessage = authSetting[string]{
-		key: "login_message", name: "Public login message", kind: action.String,
+		key: "login_message", name: "Public Login Message", kind: action.String,
 		description: "Visible to everyone before sign-in. Leave blank to hide. Never include admin credentials or private information.",
 		parse: func(value any) (string, error) {
 			message, err := GetConfigValString(value)

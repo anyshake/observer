@@ -6,13 +6,12 @@ import type { GetHomeDataQuery } from '../../graphql';
 interface ISample {
     readonly time: number;
     readonly rate: number;
-    readonly errors: number;
     readonly gap: boolean;
 }
 
-// Derives packet throughput and new reception errors from successive counter polls.
+// Derives packet throughput from successive counter polls.
 export const useLinkHistory = (data: GetHomeDataQuery | undefined) => {
-    const previous = useRef<{ time: number; frames: number; errors: number } | null>(null);
+    const previous = useRef<{ time: number; frames: number } | null>(null);
     const [samples, setSamples] = useState<ISample[]>([]);
 
     useEffect(() => {
@@ -20,13 +19,13 @@ export const useLinkHistory = (data: GetHomeDataQuery | undefined) => {
             return;
         }
         const time = data.getCurrentTime;
-        const { frames, errors } = data.getDeviceStatus;
+        const { frames } = data.getDeviceStatus;
         const last = previous.current;
-        previous.current = { time, frames, errors };
+        previous.current = { time, frames };
         if (!last || time <= last.time) {
             return;
         }
-        if (frames < last.frames || errors < last.errors) {
+        if (frames < last.frames) {
             // Counters were reset, e.g. after the hardware link restarted.
             setSamples([]);
             return;
@@ -36,7 +35,6 @@ export const useLinkHistory = (data: GetHomeDataQuery | undefined) => {
         const sample = {
             time,
             rate: (frames - last.frames) / seconds,
-            errors: errors - last.errors,
             gap: seconds > HomeConstraints.maxGapSeconds
         };
         setSamples((prev) => [...prev, sample].slice(-HomeConstraints.linkHistoryRetention));
@@ -55,11 +53,7 @@ export const useLinkHistory = (data: GetHomeDataQuery | undefined) => {
             ),
         [samples]
     );
-    const recentErrors = useMemo(
-        () => samples.reduce((total, { errors }) => total + errors, 0),
-        [samples]
-    );
     const currentRate = samples.length > 0 ? samples[samples.length - 1].rate : null;
 
-    return { throughput, recentErrors, currentRate };
+    return { throughput, currentRate };
 };

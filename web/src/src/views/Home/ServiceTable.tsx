@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { GetHomeDataQuery } from '../../graphql';
-import { getTimeString } from '../../helpers/utils/getTimeString';
 import { healthStatusClass } from './healthStatus';
 
 interface IServiceTable {
@@ -10,24 +9,16 @@ interface IServiceTable {
     readonly stale: boolean;
 }
 
-// Renders a table on wide containers and stacked rows on narrow ones (see home.css).
 export const ServiceTable = ({ services, stale }: IServiceTable) => {
     const { t } = useTranslation();
     const sorted = useMemo(
         () => [...(services ?? [])].sort((a, b) => a.name.localeCompare(b.name)),
         [services]
     );
-    const timestamp = (value: number) => (value > 0 ? getTimeString(value) : '—');
 
     if (sorted.length === 0) {
         return <p className="app-help-text">{t('views.Home.service_status.empty')}</p>;
     }
-
-    const labels = {
-        restarts: t('views.Home.service_status.restarts'),
-        startedAt: t('views.Home.service_status.started_at'),
-        stoppedAt: t('views.Home.service_status.stopped_at')
-    };
 
     return (
         <div className="app-service-list-container">
@@ -35,9 +26,6 @@ export const ServiceTable = ({ services, stale }: IServiceTable) => {
                 <div className="app-service-head" aria-hidden>
                     <span>{t('views.Home.service_status.name')}</span>
                     <span>{t('views.Home.service_status.state')}</span>
-                    <span>{labels.restarts}</span>
-                    <span>{labels.startedAt}</span>
-                    <span>{labels.stoppedAt}</span>
                 </div>
                 <ul>
                     {sorted.map((service) => {
@@ -63,20 +51,6 @@ export const ServiceTable = ({ services, stale }: IServiceTable) => {
                                               : 'views.Home.service_status.stopped'
                                     )}
                                 </span>
-                                <dl className="app-service-meta">
-                                    <div>
-                                        <dt>{labels.restarts}</dt>
-                                        <dd>{service.restarts}</dd>
-                                    </div>
-                                    <div>
-                                        <dt>{labels.startedAt}</dt>
-                                        <dd>{timestamp(service.startedAt)}</dd>
-                                    </div>
-                                    <div>
-                                        <dt>{labels.stoppedAt}</dt>
-                                        <dd>{timestamp(service.stoppedAt)}</dd>
-                                    </div>
-                                </dl>
                             </li>
                         );
                     })}

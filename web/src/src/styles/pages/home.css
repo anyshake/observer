@@ -16,15 +16,11 @@
     }
 
     .app-health-title {
-        @apply text-app-muted text-sm font-medium;
+        @apply text-app-muted flex min-w-0 items-center gap-2 text-sm font-medium;
     }
 
     .app-health-value {
         @apply text-app-heading truncate text-xl font-bold;
-    }
-
-    .app-health-detail {
-        @apply text-app-subtle truncate text-xs;
     }
 
     .app-status-grid {
@@ -77,15 +73,20 @@
     }
 
     .app-service-list-container {
-        @apply @container relative max-h-75 overflow-auto;
+        @apply relative max-h-75 overflow-auto;
     }
 
     .app-service-head {
-        @apply bg-base-100 border-app-border text-app-muted sticky top-0 z-1 hidden border-b px-3 py-2 text-xs font-medium whitespace-nowrap;
+        @apply bg-base-100 border-app-border text-app-muted sticky top-0 z-1 grid border-b px-3 py-2 text-xs font-medium whitespace-nowrap;
+    }
+
+    .app-service-head,
+    .app-service-row {
+        @apply grid-cols-[minmax(0,1fr)_6rem] gap-x-4;
     }
 
     .app-service-row {
-        @apply border-app-border-soft grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 border-b px-3 py-2.5 text-sm last:border-b-0;
+        @apply border-app-border-soft grid items-center border-b px-3 py-2.5 text-sm last:border-b-0;
     }
 
     .app-service-name {
@@ -94,39 +95,6 @@
 
     .app-service-state {
         @apply inline-flex items-center gap-2 whitespace-nowrap;
-    }
-
-    .app-service-meta {
-        @apply text-app-muted col-span-2 flex flex-wrap gap-x-4 gap-y-0.5 text-xs;
-    }
-
-    .app-service-meta > div {
-        @apply flex gap-1 whitespace-nowrap;
-    }
-
-    .app-service-meta dt::after {
-        content: ':';
-    }
-
-    .app-service-meta dd {
-        @apply tabular-nums;
-    }
-
-    .app-service-head,
-    .app-service-row {
-        @apply @2xl:grid-cols-[minmax(0,1fr)_6rem_5.5rem_9.5rem_9.5rem];
-    }
-
-    .app-service-head {
-        @apply @2xl:grid @2xl:gap-x-4;
-    }
-
-    .app-service-meta {
-        @apply @2xl:contents;
-    }
-
-    .app-service-meta dt {
-        @apply @2xl:sr-only;
     }
 
     .app-home-system-body {

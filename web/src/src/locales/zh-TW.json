@@ -22,7 +22,7 @@
             "pgv_unit": "cm/s",
             "pgd_unit": "cm",
             "unavailable": "此秒無地動參數",
-            "description": "依測站元數據計算的每秒峰值地動加速度、速度與位移。無元數據或濾波器尚在穩定時顯示「-」。"
+            "description": "每秒峰值地動"
         },
         "ThemeToggle": {
             "label": "主題",
@@ -211,9 +211,6 @@
                 "title": "服務狀態",
                 "name": "服務",
                 "state": "狀態",
-                "restarts": "重新啟動次數",
-                "started_at": "上次啟動",
-                "stopped_at": "上次停止",
                 "running": "運行中",
                 "stopped": "已停止",
                 "empty": "目前沒有可顯示的服務。"
@@ -229,7 +226,6 @@
             },
             "packet_throughput": {
                 "title": "封包吞吐量",
-                "note": "每秒封包數，近 {{minutes}} 分鐘",
                 "collecting": "正在收集資料…"
             },
             "system_resources": {
@@ -250,27 +246,19 @@
                 "receiving": "接收中",
                 "waiting": "等待資料",
                 "stale": "資料未更新",
-                "unavailable": "與伺服器的連線中斷。",
-                "packet_rate": "{{value}} 包/秒",
-                "last_frame": "最新封包：{{time}}"
+                "packet_rate": "{{value}} 包/秒"
             },
             "time_source": {
                 "title": "時間來源",
-                "unavailable": "資料接收中斷時無法判斷。",
                 "gnss_locked": "GNSS 已鎖定",
-                "holdover": "保持模式",
-                "gnss_locked_note": "時間戳記由 GNSS PPS 校準。",
-                "holdover_note": "GNSS 訊號遺失，暫由內部時鐘維持 UTC。",
-                "ntp_note": "GNSS 未啟用，時間戳記使用 NTP。"
+                "holdover": "保持模式"
             },
-            "reception_errors": {
-                "title": "接收錯誤",
-                "note": "近 {{minutes}} 分鐘 · 累計 {{total}}"
+            "link_quality": {
+                "title": "鏈路品質"
             },
             "service_summary": {
                 "title": "服務運行",
-                "running_count": "{{running}} / {{total}} 運行中",
-                "note": "停止的服務可能是刻意停用。"
+                "running_count": "{{running}} / {{total}} 運行中"
             },
             "gnss_status": {
                 "title": "GNSS 診斷",
@@ -280,9 +268,8 @@
                 "pps_age": "距上次 PPS",
                 "valid": "有效",
                 "invalid": "無效",
-                "disabled": "此裝置未啟用 GNSS，取樣時間經由 NTP 同步。",
-                "pending": "等待韌體回報 GNSS 診斷資料。",
-                "note": "量測值飽和或無法取得時顯示 N/A；衛星數 31+ 表示至少 31 顆。"
+                "disabled": "GNSS 未啟用",
+                "pending": "等待韌體回報 GNSS 診斷資料。"
             }
         },
         "NotFound": {

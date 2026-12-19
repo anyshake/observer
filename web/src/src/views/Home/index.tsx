@@ -1,11 +1,15 @@
 import {
     mdiAccessPointNetwork,
     mdiChartLine,
+    mdiCheckNetworkOutline,
+    mdiClockOutline,
     mdiCrosshairsGps,
     mdiDesktopTower,
+    mdiDownloadNetworkOutline,
     mdiMapMarkerRadius,
     mdiRouterWireless,
     mdiSatelliteUplink,
+    mdiServerNetwork,
     mdiTooltipText
 } from '@mdi/js';
 import { useMemo } from 'react';
@@ -73,10 +77,10 @@ interface IHomeContent {
 const HomeContent = ({ data, stale, upgradeMessage }: IHomeContent) => {
     const { t } = useTranslation();
     const { getCredential } = useCredentialStore();
-    const { throughput, recentErrors, currentRate } = useLinkHistory(data);
+    const { throughput, currentRate } = useLinkHistory(data);
     const { station, coordinates, stationInfo, deviceInfo, deviceStatus, linkStatus, gnss } =
         useStationStatus(data);
-    const health = useHomeHealth({ data, stale, currentRate, recentErrors });
+    const health = useHomeHealth({ data, stale, currentRate });
     const { gnssEnabled } = data.getDeviceConfig;
     const notices = useMemo(() => {
         const list: IPageHeaderNotice[] = [];
@@ -101,10 +105,26 @@ const HomeContent = ({ data, stale, upgradeMessage }: IHomeContent) => {
             />
 
             <div className="app-health-grid">
-                <HealthTile title={t('views.Home.data_reception.title')} {...health.reception} />
-                <HealthTile title={t('views.Home.time_source.title')} {...health.timing} />
-                <HealthTile title={t('views.Home.reception_errors.title')} {...health.errors} />
-                <HealthTile title={t('views.Home.service_summary.title')} {...health.service} />
+                <HealthTile
+                    title={t('views.Home.data_reception.title')}
+                    iconPath={mdiDownloadNetworkOutline}
+                    {...health.reception}
+                />
+                <HealthTile
+                    title={t('views.Home.time_source.title')}
+                    iconPath={mdiClockOutline}
+                    {...health.timing}
+                />
+                <HealthTile
+                    title={t('views.Home.link_quality.title')}
+                    iconPath={mdiCheckNetworkOutline}
+                    {...health.linkQuality}
+                />
+                <HealthTile
+                    title={t('views.Home.service_summary.title')}
+                    iconPath={mdiServerNetwork}
+                    {...health.service}
+                />
             </div>
 
             <div className="app-status-grid">
@@ -137,11 +157,6 @@ const HomeContent = ({ data, stale, upgradeMessage }: IHomeContent) => {
                         iconPath={mdiChartLine}
                         className="app-home-card-body"
                     >
-                        <p className="app-home-footnote">
-                            {t('views.Home.packet_throughput.note', {
-                                minutes: HomeConstraints.linkHistoryMinutes
-                            })}
-                        </p>
                         {throughput.length > 1 ? (
                             <LineChart height={240} lineWidth={2} yMin={0} data={throughput} />
                         ) : (
@@ -163,9 +178,7 @@ const HomeContent = ({ data, stale, upgradeMessage }: IHomeContent) => {
                             title={t('views.Home.gnss_status.title')}
                             iconPath={mdiCrosshairsGps}
                             fields={gnss}
-                        >
-                            <p className="app-home-footnote">{t('views.Home.gnss_status.note')}</p>
-                        </StatusCard>
+                        />
                     ) : (
                         <Card title={t('views.Home.gnss_status.title')} iconPath={mdiCrosshairsGps}>
                             <p className="app-help-text">

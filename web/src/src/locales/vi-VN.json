@@ -22,7 +22,7 @@
             "pgv_unit": "cm/s",
             "pgd_unit": "cm",
             "unavailable": "Không có dữ liệu chuyển động nền đất cho giây này",
-            "description": "Giá trị cực đại mỗi giây của gia tốc, vận tốc và độ dịch chuyển nền đất, được tính từ siêu dữ liệu trạm. Hiển thị \"-\" khi không có siêu dữ liệu hoặc bộ lọc chưa ổn định."
+            "description": "Chuyển động nền cực đại mỗi giây"
         },
         "ThemeToggle": {
             "label": "Giao diện",
@@ -211,9 +211,6 @@
                 "title": "Trạng thái dịch vụ",
                 "name": "Dịch vụ",
                 "state": "Trạng thái",
-                "restarts": "Số lần khởi động lại",
-                "started_at": "Khởi động gần nhất",
-                "stopped_at": "Dừng gần nhất",
                 "running": "Đang chạy",
                 "stopped": "Đã dừng",
                 "empty": "Không có dịch vụ nào."
@@ -229,7 +226,6 @@
             },
             "packet_throughput": {
                 "title": "Lưu lượng gói tin",
-                "note": "Gói tin mỗi giây, {{minutes}} phút gần nhất",
                 "collecting": "Đang thu thập dữ liệu…"
             },
             "system_resources": {
@@ -250,27 +246,19 @@
                 "receiving": "Đang nhận",
                 "waiting": "Đang chờ dữ liệu",
                 "stale": "Không cập nhật",
-                "unavailable": "Đã mất kết nối với máy chủ.",
-                "packet_rate": "{{value}} gói/giây",
-                "last_frame": "Gói tin gần nhất lúc {{time}}"
+                "packet_rate": "{{value}} gói/giây"
             },
             "time_source": {
                 "title": "Nguồn thời gian",
-                "unavailable": "Không khả dụng khi việc nhận dữ liệu bị gián đoạn.",
                 "gnss_locked": "GNSS đã khóa",
-                "holdover": "Duy trì (holdover)",
-                "gnss_locked_note": "Dấu thời gian được hiệu chỉnh theo PPS của GNSS.",
-                "holdover_note": "Mất GNSS; đồng hồ nội bộ duy trì giờ UTC.",
-                "ntp_note": "GNSS đã tắt; dấu thời gian dùng NTP."
+                "holdover": "Duy trì (holdover)"
             },
-            "reception_errors": {
-                "title": "Lỗi nhận dữ liệu",
-                "note": "{{minutes}} phút gần nhất · {{total}} kể từ khi khởi động"
+            "link_quality": {
+                "title": "Chất lượng liên kết"
             },
             "service_summary": {
                 "title": "Dịch vụ",
-                "running_count": "{{running}} / {{total}} đang chạy",
-                "note": "Các dịch vụ đã dừng có thể được tắt có chủ ý."
+                "running_count": "{{running}} / {{total}} đang chạy"
             },
             "gnss_status": {
                 "title": "Chẩn đoán GNSS",
@@ -280,9 +268,8 @@
                 "pps_age": "Kể từ PPS gần nhất",
                 "valid": "Hợp lệ",
                 "invalid": "Không hợp lệ",
-                "disabled": "GNSS đã bị tắt trên thiết bị này; dấu thời gian được đồng bộ qua NTP.",
-                "pending": "Đang chờ firmware báo cáo chẩn đoán GNSS.",
-                "note": "Các phép đo bão hòa hoặc không khả dụng hiển thị là N/A; 31+ nghĩa là ít nhất 31 vệ tinh."
+                "disabled": "GNSS đã tắt",
+                "pending": "Đang chờ firmware báo cáo chẩn đoán GNSS."
             }
         },
         "NotFound": {
