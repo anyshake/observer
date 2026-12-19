@@ -547,7 +547,7 @@ func (s *helicorderConfigLineWidthImpl) Restore(ctx context.Context, handler *ac
 
 type helicorderConfigScaleFactorsImpl struct{}
 
-func (s *helicorderConfigScaleFactorsImpl) GetName() string             { return "Sacle Factors" }
+func (s *helicorderConfigScaleFactorsImpl) GetName() string             { return "Scale Factors" }
 func (s *helicorderConfigScaleFactorsImpl) GetNamespace() string        { return ID }
 func (s *helicorderConfigScaleFactorsImpl) GetKey() string              { return "sacle_factors" }
 func (s *helicorderConfigScaleFactorsImpl) GetType() action.SettingType { return action.FloatArray }

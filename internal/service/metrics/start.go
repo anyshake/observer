@@ -73,15 +73,15 @@ func (s *MetricsServiceImpl) Start(ctx context.Context) error {
 
 	otel.SetLogger(logr.Discard())
 
-	oltpCtx, oltpCancel := context.WithCancel(s.parentCtx)
+	otlpCtx, otlpCancel := context.WithCancel(s.parentCtx)
 	exporter, err := otlptracehttp.New(
-		oltpCtx,
+		otlpCtx,
 		otlptracehttp.WithEndpoint(OTLP_EXPORTER_ENDPOINT),
 		otlptracehttp.WithTimeout(METRICS_REPORT_TIMEOUT),
 		otlptracehttp.WithRetry(otlptracehttp.RetryConfig{Enabled: false, MaxElapsedTime: 0}),
 	)
 	if err != nil {
-		oltpCancel()
+		otlpCancel()
 		return fmt.Errorf("failed to create OTLP exporter: %w", err)
 	}
 
@@ -122,7 +122,7 @@ func (s *MetricsServiceImpl) Start(ctx context.Context) error {
 				logger.GetLogger(ID).Errorf("failed to shutdown OTLP tracer provider: %v", err)
 			}
 			cancel()
-			oltpCancel()
+			otlpCancel()
 			s.status.SetStoppedAt(s.timeSource.Now())
 			s.status.SetIsRunning(false)
 			if r := recover(); r != nil {

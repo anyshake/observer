@@ -68,7 +68,7 @@ $ for d in */; do
 done
 ```
 
-If no errors occured, you will be able to see `.geojson` file for each shapefile in the respective directories, check them using `ls` command:
+If no errors occurred, you will be able to see `.geojson` file for each shapefile in the respective directories, check them using `ls` command:
 
 ```bash
 $ ls */*.geojson

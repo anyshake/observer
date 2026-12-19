@@ -54,7 +54,7 @@ func (s *WatchCatServiceImpl) Start(ctx context.Context) error {
 				status := s.hardwareDev.GetStatus()
 				updatedAt := status.GetUpdatedAt()
 				if !lastUpdatedAt.IsZero() && updatedAt.Sub(lastUpdatedAt) == 0 {
-					logger.GetLogger(ID).Warnf("device is not responsding as expected, trying to flush device")
+					logger.GetLogger(ID).Warnf("device is not responding as expected, trying to flush device")
 					if err := s.hardwareDev.Flush(); err != nil {
 						logger.GetLogger(ID).Errorf("failed to flush device: %v", err)
 					}

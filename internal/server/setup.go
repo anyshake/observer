@@ -89,7 +89,7 @@ func (s *HttpServer) Setup(listen string) error {
 	graphql := graph_resolver.NewHandler(s.resolver)
 	graphql.SetRecoverFunc(func(ctx context.Context, err any) (userMessage error) {
 		s.log.Errorf("recovered from panic in GraphQL: %v\n%s", err, debug.Stack())
-		return errors.New("fatal error occured")
+		return errors.New("fatal error occurred")
 	})
 
 	api.POST("/graphql", jwtMiddlewareFn, func(ctx *gin.Context) {

@@ -1079,7 +1079,7 @@ This version represents a leap forward in terms of **usability, security, reliab
 
 - Add earthquake event source API support of CEA and INGV
 - Reuse of int32 array encoding and decoding functions
-- Specify the minimun TLS version to 1.0 in HTTP client
+- Specify the minimum TLS version to 1.0 in HTTP client
 
 ## v2.11.7
 
@@ -1163,7 +1163,7 @@ This version represents a leap forward in terms of **usability, security, reliab
 
 ## v2.6.1
 
-- Fixed a depencency issue in MiniSEED data processing
+- Fixed a dependency issue in MiniSEED data processing
 
 ## v2.6.0
 

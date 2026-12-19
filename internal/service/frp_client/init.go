@@ -23,7 +23,7 @@ func (s *FrpClientServiceImpl) Init(ctx context.Context) error {
 
 	for _, con := range s.GetConfigConstraint() {
 		if err := con.Init(ctx, s.actionHandler); err != nil {
-			return fmt.Errorf("failed to initlize config constraint for service %s, namespace %s, key %s: %w", ID, con.GetNamespace(), con.GetKey(), err)
+			return fmt.Errorf("failed to initialize config constraint for service %s, namespace %s, key %s: %w", ID, con.GetNamespace(), con.GetKey(), err)
 		}
 	}
 

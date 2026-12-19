@@ -20,7 +20,7 @@ func New(logger *logger.Adapter) gin.HandlerFunc {
 				logger.Errorf("%s - \"%s %s\" %d \"%s\" - recovered from panic: %v\n%s",
 					clientIP, c.Request.Method, path, statusCode, clientUserAgent, r, debug.Stack(),
 				)
-				response.Error(c, http.StatusInternalServerError, "fatal error occured")
+				response.Error(c, http.StatusInternalServerError, "fatal error occurred")
 			}
 		}()
 		c.Next()
