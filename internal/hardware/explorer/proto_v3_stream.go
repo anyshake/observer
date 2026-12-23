@@ -278,6 +278,19 @@ func (g *ExplorerProtoImplV3) decodePacket(initFlag *int32) {
 	timeObj := time.UnixMilli(mcuTimestamp)
 	if gnssEnabled {
 		g.stream.timeline.Reset()
+		// GNSS packet timestamps are UTC. The archive record carries only its
+		// first packet time, so a dropped or rejected packet must not be
+		// spliced into it: every sample after the gap would be shifted early.
+		g.flagMutex.Lock()
+		recordStart, collected := g.packetTimeObj, g.collectedSamples
+		g.flagMutex.Unlock()
+		if !recordStart.IsZero() {
+			expected := recordStart.Add(time.Duration(collected) * time.Second / time.Duration(g.parseSampleRate(deviceConfig)))
+			if offset := timeObj.Sub(expected); offset.Abs() >= g.parsePacketInterval(deviceConfig)/2 {
+				g.Logger.Warnf("GNSS packet timeline discontinuity of %s, discarding partial record", offset)
+				g.resetFlags()
+			}
+		}
 	} else {
 		// MCU time is a free-running counter in NTP mode; it only tells whether
 		// this packet directly follows the previous one.

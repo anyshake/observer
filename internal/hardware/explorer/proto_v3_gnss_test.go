@@ -105,3 +105,69 @@ func TestV3GnssHoldoverKeepsUTCTimestamps(t *testing.T) {
 		t.Fatal("GNSS holdover stopped waveform publication")
 	}
 }
+
+func TestV3GnssArchiveDoesNotSpliceAcrossGap(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		corrupt bool // checksum failure instead of a packet that never arrived
+	}{
+		{"missing packet", false},
+		{"checksum failure", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			protocol := newV3TestStream(t)
+			archive := make(chan Event, 16)
+			if err := protocol.Subscribe("archive", func(event Event) { archive <- event }); err != nil {
+				t.Fatal(err)
+			}
+			// GNSS, 100 Hz, 100 ms packets, one int16 channel.
+			const config = uint32(1<<26 | 3<<27 | 1<<24)
+			const base = int64(1_800_000_000_000)
+			initFlag := int32(1)
+			for i := 0; i < 30; i++ {
+				channel := make([]byte, 10*2)
+				for j := 0; j < 10; j++ {
+					channel[j*2] = byte(i) // each sample encodes its packet index
+				}
+				body := v3PacketBody(base+int64(i)*100, config, channel)
+				if i == 5 {
+					if !tc.corrupt {
+						continue
+					}
+					body[len(body)-1] ^= 0xFF
+				}
+				protocol.processPacket(context.Background(), body, timesource.MonotonicNow(), time.UnixMilli(base+int64(i)*100), make(chan struct{}), &initFlag)
+				protocol.decodePacket(&initFlag)
+			}
+			published := protocol.deviceStatus.GetMessages()
+			if published < 2 {
+				t.Fatalf("only %d archive records published", published)
+			}
+			records := make([]Event, 0, published)
+			for int64(len(records)) < published {
+				select {
+				case event := <-archive:
+					records = append(records, event)
+				case <-time.After(2 * time.Second):
+					t.Fatalf("received %d of %d archive records", len(records), published)
+				}
+			}
+			for _, record := range records {
+				data := record.ChannelData[0].Data
+				if len(data) != 100 {
+					t.Fatalf("record has %d samples", len(data))
+				}
+				startPacket := record.Timestamp.UnixMilli() - base
+				for idx, sample := range data {
+					wantPacket := startPacket/100 + int64(idx/10)
+					if int64(sample) != wantPacket {
+						t.Fatalf("record at +%d ms sample %d came from packet %d, want %d", startPacket, idx, sample, wantPacket)
+					}
+				}
+				if startPacket <= 500 && startPacket+1000 > 500 {
+					t.Fatalf("record at +%d ms spans the missing packet", startPacket)
+				}
+			}
+		})
+	}
+}

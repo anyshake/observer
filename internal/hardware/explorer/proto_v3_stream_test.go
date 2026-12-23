@@ -76,7 +76,9 @@ func TestV3OpenGNSSStream(t *testing.T) {
 	if err := protocol.SubscribeRealtime("live", func(event Event) { realtime <- event }); err != nil {
 		t.Fatal(err)
 	}
-	for timestamp := int64(6000); timestamp < 16000; timestamp += 1000 {
+	// 100 ms packets at 10 Hz carry one sample each; timestamps must advance
+	// by the packet interval or the archive correctly refuses to splice them.
+	for timestamp := int64(6000); timestamp <= 7000; timestamp += 100 {
 		send(timestamp, 0)
 	}
 	select {
@@ -97,11 +99,11 @@ func TestV3OpenGNSSStream(t *testing.T) {
 		t.Fatalf("timed out waiting for archived data, rate=%d", config.GetSampleRate())
 	}
 
-	send(17000, 0)
-	send(17100, 0)
+	send(7100, 0)
+	send(7200, 0)
 	status := protocol.GetStatus()
 	previousErrors := status.GetErrors()
-	bad := buildV3Frame(18000, config, 0, channel)
+	bad := buildV3Frame(7300, config, 0, channel)
 	bad[0] ^= 0xFF
 	transport.frames <- scriptFrame{data: bad}
 	if !waitUntil(time.Second, func() bool {
