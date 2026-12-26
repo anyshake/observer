@@ -95,19 +95,21 @@ func (s *HelicorderServiceImpl) GetAssetData(assetId string) (*service.AssetData
 		return nil, fmt.Errorf("failed to get safe file access for asset %s: %v", assetId, err)
 	}
 
-	if _, err := os.Stat(absPath); os.IsNotExist(err) {
-		return nil, fmt.Errorf("asset file %s does not exist", assetId)
-	}
-
-	data, err := os.ReadFile(absPath)
+	info, err := os.Stat(absPath)
 	if err != nil {
-		return nil, fmt.Errorf("failed to read asset data from file %s: %v", assetId, err)
+		if os.IsNotExist(err) {
+			return nil, fmt.Errorf("asset file %s does not exist", assetId)
+		}
+		return nil, fmt.Errorf("failed to stat asset file %s: %v", assetId, err)
+	}
+	if info.IsDir() {
+		return nil, fmt.Errorf("asset %s is a directory", assetId)
 	}
 
 	assetData := &service.AssetData{
 		ContentType: mime.TypeByExtension(filepath.Ext(assetId)),
 		FileName:    filepath.Base(assetId),
-		Data:        data,
+		FilePath:    absPath,
 	}
 
 	return assetData, nil

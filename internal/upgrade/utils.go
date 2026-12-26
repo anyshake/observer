@@ -11,8 +11,10 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"hash"
 	"io"
 	"net/http"
+	"os"
 	"path"
 	"strings"
 	"text/template"
@@ -174,6 +176,156 @@ func (h *Helper) extractExecutableFromZip(archive []byte, fileName string) ([]by
 	}
 
 	return nil, fmt.Errorf("file %s not found in zip", fileName)
+}
+
+func (h *Helper) fetchToTempFileWithProgress(ctx context.Context, url string, progress func(read, total int64)) (string, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return "", err
+	}
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("failed to fetch url %s: status %s", url, resp.Status)
+	}
+
+	tempFile, err := os.CreateTemp("", "anyshake-upgrade-*.zip")
+	if err != nil {
+		return "", err
+	}
+	tempPath := tempFile.Name()
+	cleanup := true
+	defer func() {
+		if cleanup {
+			_ = tempFile.Close()
+			_ = os.Remove(tempPath)
+		}
+	}()
+
+	buf := make([]byte, 32*1024)
+	var read int64
+	for {
+		n, readErr := resp.Body.Read(buf)
+		if n > 0 {
+			if _, writeErr := tempFile.Write(buf[:n]); writeErr != nil {
+				return "", writeErr
+			}
+			read += int64(n)
+			if progress != nil && resp.ContentLength > 0 {
+				progress(read, resp.ContentLength)
+			}
+		}
+		if readErr == io.EOF {
+			break
+		}
+		if readErr != nil {
+			return "", readErr
+		}
+	}
+
+	if err := tempFile.Close(); err != nil {
+		return "", err
+	}
+	cleanup = false
+	return tempPath, nil
+}
+
+func (h *Helper) extractAndVerifyExecutableFromZipFile(archivePath, fileName string, expect map[string]any) (string, error) {
+	reader, err := zip.OpenReader(archivePath)
+	if err != nil {
+		return "", err
+	}
+	defer reader.Close()
+
+	var target *zip.File
+	for _, f := range reader.File {
+		if path.Base(f.Name) == fileName {
+			target = f
+			break
+		}
+	}
+	if target == nil {
+		return "", fmt.Errorf("file %s not found in zip", fileName)
+	}
+
+	if _, ok := expect["SHA2-256"]; !ok {
+		return "", errors.New("SHA2-256 checksum missing")
+	}
+
+	hashConstructors := map[string]func() hash.Hash{
+		"MD5":      md5.New,
+		"SHA1":     sha1.New,
+		"SHA2-256": sha256.New,
+		"SHA2-512": sha512.New,
+	}
+
+	expectedHashes := make(map[string]string)
+	activeHashes := make(map[string]hash.Hash)
+	for name, ctor := range hashConstructors {
+		exp, ok := expect[name]
+		if !ok {
+			continue
+		}
+		expVal, ok := exp.(string)
+		if !ok {
+			return "", fmt.Errorf("invalid expected %s checksum format", name)
+		}
+		expectedHashes[name] = expVal
+		activeHashes[name] = ctor()
+	}
+
+	rc, err := target.Open()
+	if err != nil {
+		return "", err
+	}
+
+	outFile, err := os.CreateTemp("", "anyshake-upgrade-bin-*")
+	if err != nil {
+		_ = rc.Close()
+		return "", err
+	}
+	outPath := outFile.Name()
+	cleanup := true
+	defer func() {
+		if cleanup {
+			_ = outFile.Close()
+			_ = os.Remove(outPath)
+		}
+	}()
+
+	writers := make([]io.Writer, 0, len(activeHashes)+1)
+	writers = append(writers, outFile)
+	for _, hw := range activeHashes {
+		writers = append(writers, hw)
+	}
+
+	_, copyErr := io.Copy(io.MultiWriter(writers...), rc)
+	closeRcErr := rc.Close()
+	closeOutErr := outFile.Close()
+	if copyErr != nil {
+		return "", copyErr
+	}
+	if closeRcErr != nil {
+		return "", closeRcErr
+	}
+	if closeOutErr != nil {
+		return "", closeOutErr
+	}
+
+	for name, expVal := range expectedHashes {
+		actual := hex.EncodeToString(activeHashes[name].Sum(nil))
+		if !strings.EqualFold(actual, expVal) {
+			return "", fmt.Errorf("integrity check failed: at %s checksum, expect %s got %s", name, expVal, actual)
+		}
+	}
+
+	cleanup = false
+	return outPath, nil
 }
 
 func (u *Helper) isEligibleForUpdate(latestVer, requiredVer *semver.Version) bool {

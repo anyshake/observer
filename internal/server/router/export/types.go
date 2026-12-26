@@ -3,6 +3,7 @@ package export
 import (
 	"context"
 	"fmt"
+	"io"
 	"math"
 	"time"
 
@@ -17,6 +18,7 @@ type seismicRecordIterator func(func(model.SeisRecord) error) error
 type seismicDataEncoder interface {
 	GetName() string
 	Encode(ctx context.Context, records seismicRecordIterator, channel string) ([]byte, error)
+	EncodeTo(ctx context.Context, records seismicRecordIterator, channel string, dst io.Writer) (int64, error)
 	GetFileName(ctx context.Context, startTime time.Time, channelCode string) (string, error)
 }
 

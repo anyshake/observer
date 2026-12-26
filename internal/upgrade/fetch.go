@@ -2,6 +2,7 @@ package upgrade
 
 import (
 	"context"
+	"os"
 	"time"
 
 	"github.com/anyshake/observer/pkg/semver"
@@ -13,6 +14,28 @@ func (h *Helper) FetchRelease(ctx context.Context, ver *semver.Version, timeout 
 }
 
 func (h *Helper) FetchReleaseWithProgress(ctx context.Context, ver *semver.Version, timeout time.Duration, progress func(read, total int64)) ([]byte, string, error) {
+	releasePath, archiveUrl, err := h.FetchReleaseFileWithProgress(ctx, ver, timeout, progress)
+	if err != nil {
+		return nil, archiveUrl, err
+	}
+	defer os.Remove(releasePath)
+
+	data, err := os.ReadFile(releasePath)
+	if err != nil {
+		return nil, archiveUrl, err
+	}
+	return data, archiveUrl, nil
+}
+
+func (h *Helper) FetchReleaseFile(ctx context.Context, ver *semver.Version, timeout time.Duration) (string, string, error) {
+	return h.FetchReleaseFileWithProgress(ctx, ver, timeout, nil)
+}
+
+// FetchReleaseFileWithProgress downloads the release archive to a temporary
+// file, streams the executable out of the zip while verifying its checksums,
+// and returns the temporary executable path. Callers are responsible for
+// removing the returned file when done.
+func (h *Helper) FetchReleaseFileWithProgress(ctx context.Context, ver *semver.Version, timeout time.Duration, progress func(read, total int64)) (string, string, error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
@@ -20,16 +43,16 @@ func (h *Helper) FetchReleaseWithProgress(ctx context.Context, ver *semver.Versi
 
 	digestUrl, err := h.buildReleaseUrl(ver, toolchain, true)
 	if err != nil {
-		return nil, "", err
+		return "", "", err
 	}
 	archiveUrl, err := h.buildReleaseUrl(ver, toolchain, false)
 	if err != nil {
-		return nil, "", err
+		return "", "", err
 	}
 
 	var (
 		digestData  []byte
-		archiveData []byte
+		archivePath string
 	)
 
 	g, ctx := errgroup.WithContext(ctx)
@@ -44,31 +67,31 @@ func (h *Helper) FetchReleaseWithProgress(ctx context.Context, ver *semver.Versi
 	})
 
 	g.Go(func() error {
-		data, err := h.fetchDataFromUrlWithProgress(ctx, archiveUrl, progress)
+		path, err := h.fetchToTempFileWithProgress(ctx, archiveUrl, progress)
 		if err != nil {
 			return err
 		}
-		archiveData = data
+		archivePath = path
 		return nil
 	})
 
-	if err := g.Wait(); err != nil {
-		return nil, archiveUrl, err
+	err = g.Wait()
+	if archivePath != "" {
+		defer os.Remove(archivePath)
+	}
+	if err != nil {
+		return "", archiveUrl, err
 	}
 
 	digestMap := make(map[string]any)
 	if err := h.unmarshallKvPair(string(digestData), "\n", &digestMap); err != nil {
-		return nil, archiveUrl, err
+		return "", archiveUrl, err
 	}
 
-	releaseData, err := h.extractExecutableFromZip(archiveData, RELEASE_EXECUTABLE_NAME)
+	releasePath, err := h.extractAndVerifyExecutableFromZipFile(archivePath, RELEASE_EXECUTABLE_NAME, digestMap)
 	if err != nil {
-		return nil, archiveUrl, err
+		return "", archiveUrl, err
 	}
 
-	if err := h.verifyChecksum(releaseData, digestMap); err != nil {
-		return nil, archiveUrl, err
-	}
-
-	return releaseData, archiveUrl, nil
+	return releasePath, archiveUrl, nil
 }

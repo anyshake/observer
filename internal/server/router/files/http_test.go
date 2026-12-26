@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -78,6 +80,30 @@ func TestFileDownloadRoutes(t *testing.T) {
 	ok := download(url.Values{"namespace": {"archiver"}, "file_path": {"trace.txt"}, "token": {issued.Data}})
 	if ok.Code != http.StatusOK || ok.Body.String() != "wave" {
 		t.Fatalf("download = %d %q", ok.Code, ok.Body.String())
+	}
+
+	streamFile := filepath.Join(t.TempDir(), "stream.mseed")
+	if err := os.WriteFile(streamFile, []byte("streamed-miniseed-bytes"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	assets.data["stream.mseed"] = &service.AssetData{
+		FileName:    "stream.mseed",
+		ContentType: "application/octet-stream",
+		FilePath:    streamFile,
+	}
+	recorder = httptest.NewRecorder()
+	request = httptest.NewRequest(http.MethodPost, "/files", strings.NewReader(`{"file_path":"stream.mseed"}`))
+	request.Header.Set("Content-Type", "application/json")
+	router.ServeHTTP(recorder, request)
+	var streamToken struct {
+		Data string `json:"data"`
+	}
+	if err := json.Unmarshal(recorder.Body.Bytes(), &streamToken); err != nil || streamToken.Data == "" {
+		t.Fatalf("stream token body = %s, %v", recorder.Body.String(), err)
+	}
+	streamed := download(url.Values{"namespace": {"archiver"}, "file_path": {"stream.mseed"}, "token": {streamToken.Data}})
+	if streamed.Code != http.StatusOK || streamed.Body.String() != "streamed-miniseed-bytes" {
+		t.Fatalf("streamed download = %d %q", streamed.Code, streamed.Body.String())
 	}
 }
 

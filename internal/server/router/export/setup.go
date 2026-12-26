@@ -1,8 +1,10 @@
 package export
 
 import (
+	"bufio"
 	"fmt"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/anyshake/observer/config"
@@ -14,6 +16,8 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/samber/lo"
 )
+
+const maxExportWindow = time.Hour
 
 func Setup(routerGroup *gin.RouterGroup, actionHandler *action.Handler, hardware hardware.IHardware, jwtMiddleware gin.HandlerFunc) {
 	var (
@@ -114,6 +118,10 @@ func Setup(routerGroup *gin.RouterGroup, actionHandler *action.Handler, hardware
 		startTime, endTime := requestModel.StartTime, requestModel.EndTime
 		startTimestamp := time.UnixMilli(startTime)
 		endTimestamp := time.UnixMilli(endTime)
+		if endTimestamp.Sub(startTimestamp) > maxExportWindow {
+			response.Error(ctx, http.StatusBadRequest, fmt.Sprintf("duration between start time and end time exceeds %.0f minutes limit", maxExportWindow.Minutes()))
+			return
+		}
 		recordFound := false
 		records := seismicRecordIterator(func(callback func(model.SeisRecord) error) error {
 			return actionHandler.SeisRecordsQueryEach(ctx.Request.Context(), startTimestamp, endTimestamp, func(record model.SeisRecord) error {
@@ -121,10 +129,30 @@ func Setup(routerGroup *gin.RouterGroup, actionHandler *action.Handler, hardware
 				return callback(record)
 			})
 		})
-		dataBytes, err := encoder.Encode(ctx.Request.Context(), records, requestModel.ChannelCode)
+
+		tmpFile, err := os.CreateTemp("", "observer-export-*")
 		if err != nil {
-			err = fmt.Errorf("failed to encode seismic records: %w", err)
+			response.Error(ctx, http.StatusInternalServerError, fmt.Errorf("failed to create export buffer: %w", err).Error())
+			return
+		}
+		tmpPath := tmpFile.Name()
+		defer os.Remove(tmpPath)
+
+		bw := bufio.NewWriterSize(tmpFile, 64*1024)
+		written, encodeErr := encoder.EncodeTo(ctx.Request.Context(), records, requestModel.ChannelCode, bw)
+		flushErr := bw.Flush()
+		closeErr := tmpFile.Close()
+		if encodeErr != nil {
+			err = fmt.Errorf("failed to encode seismic records: %w", encodeErr)
 			response.Error(ctx, http.StatusInternalServerError, err.Error())
+			return
+		}
+		if flushErr != nil {
+			response.Error(ctx, http.StatusInternalServerError, fmt.Errorf("failed to flush export buffer: %w", flushErr).Error())
+			return
+		}
+		if closeErr != nil {
+			response.Error(ctx, http.StatusInternalServerError, fmt.Errorf("failed to close export buffer: %w", closeErr).Error())
 			return
 		}
 		if !recordFound {
@@ -132,14 +160,16 @@ func Setup(routerGroup *gin.RouterGroup, actionHandler *action.Handler, hardware
 			return
 		}
 
-		if len(dataBytes) > 0 {
+		if written > 0 {
 			fileName, err := encoder.GetFileName(ctx.Request.Context(), startTimestamp, requestModel.ChannelCode)
 			if err != nil {
 				err = fmt.Errorf("failed to get file name: %w", err)
 				response.Error(ctx, http.StatusInternalServerError, err.Error())
 				return
 			}
-			response.Blob(ctx, fileName, "application/octet-stream", dataBytes)
+			if err := response.BlobFile(ctx, fileName, "application/octet-stream", tmpPath); err != nil {
+				response.Error(ctx, http.StatusInternalServerError, err.Error())
+			}
 			return
 		}
 

@@ -22,13 +22,6 @@ const (
 	TIMESPAN_30_MINUTES int64 = 30
 )
 
-const (
-	CACHE_STORAGE_DISABLED = "disabled"
-	CACHE_STORAGE_DISK     = "disk"
-	CACHE_STORAGE_MEMORY   = "memory"
-	CACHE_DEFAULT_PATH     = "./service_data/helicorder/.helicorder-cache"
-)
-
 type HelicorderServiceImpl struct {
 	lifecycle service.Lifecycle
 	mu        sync.Mutex
@@ -43,10 +36,8 @@ type HelicorderServiceImpl struct {
 	hardwareDev  hardware.IHardware
 	dataProvider provider
 
-	filePath     string
-	imageFormat  string
-	cacheStorage string
-	cachePath    string
+	filePath    string
+	imageFormat string
 
 	timeSpan     int
 	lifeCycle    int

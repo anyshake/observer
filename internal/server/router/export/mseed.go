@@ -1,8 +1,10 @@
 package export
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"time"
 
 	"github.com/anyshake/observer/config"
@@ -27,17 +29,29 @@ func (e *seismicDataEncoderMseedImpl) GetName() string {
 }
 
 func (e *seismicDataEncoderMseedImpl) Encode(ctx context.Context, records seismicRecordIterator, channelCode string) ([]byte, error) {
-	stationCode, err := e.stationCodeConfig.Get(ctx, e.actionHandler)
+	var buffer bytes.Buffer
+	written, err := e.EncodeTo(ctx, records, channelCode, &buffer)
 	if err != nil {
 		return nil, err
+	}
+	if written == 0 {
+		return nil, nil
+	}
+	return buffer.Bytes(), nil
+}
+
+func (e *seismicDataEncoderMseedImpl) EncodeTo(ctx context.Context, records seismicRecordIterator, channelCode string, dst io.Writer) (int64, error) {
+	stationCode, err := e.stationCodeConfig.Get(ctx, e.actionHandler)
+	if err != nil {
+		return 0, err
 	}
 	locationCode, err := e.locationCodeConfig.Get(ctx, e.actionHandler)
 	if err != nil {
-		return nil, err
+		return 0, err
 	}
 	networkCode, err := e.networkCodeConfig.Get(ctx, e.actionHandler)
 	if err != nil {
-		return nil, err
+		return 0, err
 	}
 
 	stationCodeStr := stationCode.(string)
@@ -47,10 +61,11 @@ func (e *seismicDataEncoderMseedImpl) Encode(ctx context.Context, records seismi
 	var miniseed mseedio.MiniSeedData
 	err = miniseed.Init(e.encodeType, mseedio.MSBFIRST)
 	if err != nil {
-		return nil, err
+		return 0, err
 	}
 
 	recordCount := 0
+	var written int64
 	timelines := make(map[string]*waveform.Timeline)
 	err = records(func(record model.SeisRecord) error {
 		sequence := recordCount
@@ -88,21 +103,28 @@ func (e *seismicDataEncoderMseedImpl) Encode(ctx context.Context, records seismi
 				break
 			}
 		}
+		if len(miniseed.Series) > 0 {
+			chunk, err := miniseed.Encode(mseedio.OVERWRITE, mseedio.MSBFIRST)
+			miniseed.Series = miniseed.Series[:0]
+			if err != nil {
+				return err
+			}
+			n, writeErr := dst.Write(chunk)
+			written += int64(n)
+			if writeErr != nil {
+				return writeErr
+			}
+		}
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return written, err
 	}
 	if recordCount == 0 {
-		return nil, nil
+		return 0, nil
 	}
 
-	dataBytes, err := miniseed.Encode(mseedio.OVERWRITE, mseedio.MSBFIRST)
-	if err != nil {
-		return nil, err
-	}
-
-	return dataBytes, nil
+	return written, nil
 }
 
 func (e *seismicDataEncoderMseedImpl) GetFileName(ctx context.Context, startTime time.Time, channelCode string) (string, error) {

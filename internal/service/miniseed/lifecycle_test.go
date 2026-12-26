@@ -75,8 +75,11 @@ func TestLifecycle(t *testing.T) {
 		t.Fatalf("assets = %#v, %v", assets, err)
 	}
 	data, err := svc.GetAssetData(assets[0].FilePath)
-	if err != nil || len(data.Data) == 0 || data.FileName != assets[0].FileName {
+	if err != nil || data.FilePath == "" || data.FileName != assets[0].FileName {
 		t.Fatalf("asset data = %#v, %v", data, err)
+	}
+	if raw, err := os.ReadFile(data.FilePath); err != nil || len(raw) == 0 {
+		t.Fatalf("asset file read = %d bytes, %v", len(raw), err)
 	}
 	if _, err := svc.GetAssetData(filepath.Join(dir, "note.txt")); err == nil {
 		t.Fatal("non-miniseed asset was accepted")

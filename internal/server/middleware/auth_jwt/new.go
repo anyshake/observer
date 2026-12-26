@@ -3,6 +3,7 @@ package auth_jwt
 import (
 	"fmt"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/anyshake/observer/config"
@@ -11,9 +12,72 @@ import (
 	"github.com/anyshake/observer/internal/server/response"
 	"github.com/anyshake/observer/pkg/timesource"
 	jwt "github.com/appleboy/gin-jwt/v2"
-	"github.com/dgraph-io/ristretto"
 	"github.com/gin-gonic/gin"
 )
+
+const maxUserCacheEntries = 1024
+
+type userCacheEntry struct {
+	isAdmin   bool
+	expiresAt time.Time
+}
+
+type userRoleCache struct {
+	mu      sync.RWMutex
+	now     func() time.Time
+	entries map[string]userCacheEntry
+}
+
+func newUserRoleCache(now func() time.Time) *userRoleCache {
+	if now == nil {
+		now = time.Now
+	}
+	return &userRoleCache{
+		now:     now,
+		entries: make(map[string]userCacheEntry),
+	}
+}
+
+func (c *userRoleCache) Get(userID string) (bool, bool) {
+	now := c.now()
+	c.mu.RLock()
+	entry, ok := c.entries[userID]
+	c.mu.RUnlock()
+	if !ok {
+		return false, false
+	}
+	if !now.Before(entry.expiresAt) {
+		c.Delete(userID)
+		return false, false
+	}
+	return entry.isAdmin, true
+}
+
+func (c *userRoleCache) Set(userID string, isAdmin bool, ttl time.Duration) {
+	now := c.now()
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if len(c.entries) >= maxUserCacheEntries {
+		for k, v := range c.entries {
+			if !now.Before(v.expiresAt) {
+				delete(c.entries, k)
+			}
+		}
+		if len(c.entries) >= maxUserCacheEntries {
+			clear(c.entries)
+		}
+	}
+	c.entries[userID] = userCacheEntry{
+		isAdmin:   isAdmin,
+		expiresAt: now.Add(ttl),
+	}
+}
+
+func (c *userRoleCache) Delete(userID string) {
+	c.mu.Lock()
+	delete(c.entries, userID)
+	c.mu.Unlock()
+}
 
 type Middleware struct {
 	*jwt.GinJWTMiddleware
@@ -46,14 +110,7 @@ func (m *Middleware) RefreshHandler(c *gin.Context) {
 }
 
 func New(timeSource *timesource.Source, actionHandler *action.Handler) (*Middleware, error) {
-	userCache, err := ristretto.NewCache(&ristretto.Config{
-		NumCounters: 1e6,
-		MaxCost:     1 << 26,
-		BufferItems: 64,
-	})
-	if err != nil {
-		return nil, err
-	}
+	userCache := newUserRoleCache(timeSource.Now)
 
 	secret, err := createJwtSecret()
 	if err != nil {
@@ -67,12 +124,9 @@ func New(timeSource *timesource.Source, actionHandler *action.Handler) (*Middlew
 				return false
 			}
 
-			if v, ok := userCache.Get(userId); ok {
-				if ua, ok := v.(*cache); ok {
-					c.Set(IsAdminKey, ua.IsAdmin)
-					return true
-				}
-				userCache.Del(userId)
+			if isAdmin, ok := userCache.Get(userId); ok {
+				c.Set(IsAdminKey, isAdmin)
+				return true
 			}
 
 			userModel, err := actionHandler.SysUserGetByUserId(c.Request.Context(), userId)
@@ -80,15 +134,14 @@ func New(timeSource *timesource.Source, actionHandler *action.Handler) (*Middlew
 				return false
 			}
 
-			ua := &cache{IsAdmin: userModel.IsAdmin == model.ADMIN}
-
+			isAdmin := userModel.IsAdmin == model.ADMIN
 			cacheTTL := time.Minute
-			if userModel.IsAdmin != model.ADMIN {
+			if !isAdmin {
 				cacheTTL = 10 * time.Minute
 			}
-			userCache.SetWithTTL(userId, ua, 1, cacheTTL)
+			userCache.Set(userId, isAdmin, cacheTTL)
 
-			c.Set(IsAdminKey, ua.IsAdmin)
+			c.Set(IsAdminKey, isAdmin)
 			return true
 		},
 		Unauthorized: func(c *gin.Context, code int, message string) {

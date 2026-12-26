@@ -19,10 +19,6 @@ import (
 
 var ErrCleanupRunning = errors.New("cleanup task is already running")
 
-func (h *Handler) SeisRecordsGetQueryWindow() time.Duration {
-	return time.Hour
-}
-
 // SeisRecordsCreate inserts records and skips those whose record_time already
 // exists. Writers retry batches after timeouts whose commit outcome is unknown,
 // so a retry must not fail because part of the batch was already stored.
@@ -107,22 +103,24 @@ func (h *Handler) SeisRecordsQueryEach(ctx context.Context, startTime, endTime t
 		return errors.New("start time is after end time")
 	}
 
-	queryWindowLimit := h.SeisRecordsGetQueryWindow()
-	if endTime.Sub(startTime) > queryWindowLimit {
-		return fmt.Errorf("duration between start time and end time exceeds %.0f minutes limit", queryWindowLimit.Minutes())
-	}
-
+	startMs := startTime.UnixMilli()
+	endMs := endTime.UnixMilli()
 	startTimeUTC := startTime.UTC()
 	endTimeUTC := endTime.UTC()
 	currentDate := time.Date(startTimeUTC.Year(), startTimeUTC.Month(), startTimeUTC.Day(), 0, 0, 0, 0, time.UTC)
 	endDate := time.Date(endTimeUTC.Year(), endTimeUTC.Month(), endTimeUTC.Day(), 0, 0, 0, 0, time.UTC)
 	for !currentDate.After(endDate) {
-		tableName := fmt.Sprintf("%sseis_records_%d", h.daoObj.GetPrefix(), currentDate.YearDay()%model.SEIS_RECORD_SHARDS)
-		if err := h.seisRecordsQueryTable(ctx, tableName, startTime.UnixMilli(), endTime.UnixMilli(), callback); err != nil {
-			return err
+		nextDate := currentDate.AddDate(0, 0, 1)
+		dayStartMs := max(startMs, currentDate.UnixMilli())
+		dayEndMs := min(endMs, nextDate.UnixMilli()-1)
+		if dayStartMs <= dayEndMs {
+			tableName := fmt.Sprintf("%sseis_records_%d", h.daoObj.GetPrefix(), currentDate.YearDay()%model.SEIS_RECORD_SHARDS)
+			if err := h.seisRecordsQueryTable(ctx, tableName, dayStartMs, dayEndMs, callback); err != nil {
+				return err
+			}
 		}
 
-		currentDate = currentDate.AddDate(0, 0, 1)
+		currentDate = nextDate
 	}
 
 	return nil

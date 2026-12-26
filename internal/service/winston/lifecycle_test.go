@@ -176,6 +176,30 @@ func TestWaveformQueries(t *testing.T) {
 	if err := empty.Consume(context.Background(), request, func(winsgo.Waveform) error { return nil }); err != nil {
 		t.Fatal(err)
 	}
+
+	// Verify concurrency slot cap and waveform sample cap.
+	var releases []func()
+	for range winstonMaxConcurrentQueries {
+		release, err := empty.queries.acquire(context.Background())
+		if err != nil {
+			t.Fatalf("acquire() failed before limit: %v", err)
+		}
+		releases = append(releases, release)
+	}
+	if err := empty.Consume(context.Background(), request, func(winsgo.Waveform) error { return nil }); err == nil {
+		t.Fatal("Winston query succeeded while concurrency slots were exhausted")
+	}
+	for _, release := range releases {
+		release()
+	}
+
+	// Oversized sample count (e.g. corrupt high sample rate across 1h) must be rejected.
+	if _, _, err := buildWaveform(fixed, fixed.Add(time.Hour), []waveformRecord{
+		{timestamp: fixed, sampleRate: 2000, samples: []int32{1}},
+		{timestamp: fixed.Add(time.Hour - time.Second), sampleRate: 2000, samples: []int32{2}},
+	}); err == nil {
+		t.Fatal("waveform exceeding winstonMaxWaveformSamples was accepted")
+	}
 }
 
 func setConstraint(t *testing.T, handler *action.Handler, svc *WinstonServiceImpl, key string, value any) error {

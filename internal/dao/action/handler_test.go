@@ -221,9 +221,6 @@ func TestSeismicRecords(t *testing.T) {
 	}
 	end := time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC)
 	start := end.Add(-2 * time.Hour)
-	if _, err := handler.SeisRecordsQuery(t.Context(), start, end); err == nil {
-		t.Fatal("oversized window accepted")
-	}
 	if _, err := handler.SeisRecordsQuery(t.Context(), end, start); err == nil {
 		t.Fatal("reversed window accepted")
 	}
@@ -247,7 +244,11 @@ func TestSeismicRecords(t *testing.T) {
 		t.Fatalf("retrying a stored batch failed: %v", err)
 	}
 
-	got, err := handler.SeisRecordsQuery(t.Context(), first.Add(-time.Second), second.Add(time.Second))
+	got, err := handler.SeisRecordsQuery(t.Context(), first.Add(-time.Second), nextDay.Add(time.Second))
+	if err != nil || len(got) != 3 {
+		t.Fatalf("multi-day query = %d, %v", len(got), err)
+	}
+	got, err = handler.SeisRecordsQuery(t.Context(), first.Add(-time.Second), second.Add(time.Second))
 	if err != nil || len(got) != 2 {
 		t.Fatalf("query = %d, %v", len(got), err)
 	}

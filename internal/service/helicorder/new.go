@@ -12,15 +12,12 @@ import (
 func New(parentCtx context.Context, hardwareDev hardware.IHardware, actionHandler *action.Handler, timeSource *timesource.Source) *HelicorderServiceImpl {
 	ctx, cancelFn := context.WithCancel(parentCtx)
 	obj := &HelicorderServiceImpl{
-		parentCtx:    parentCtx,
-		ctx:          ctx,
-		cancelFn:     cancelFn,
-		timeSource:   timeSource,
-		hardwareDev:  hardwareDev,
-		cacheStorage: CACHE_STORAGE_DISABLED,
-		cachePath:    CACHE_DEFAULT_PATH,
+		parentCtx:   parentCtx,
+		ctx:         ctx,
+		cancelFn:    cancelFn,
+		timeSource:  timeSource,
+		hardwareDev: hardwareDev,
 		dataProvider: provider{
-			ctx:           ctx,
 			actionHandler: actionHandler,
 		},
 	}

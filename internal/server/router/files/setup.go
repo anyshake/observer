@@ -52,6 +52,12 @@ func Setup(routerGroup *gin.RouterGroup, serviceMap map[string]service.IService,
 			response.Error(ctx, http.StatusBadRequest, err.Error())
 			return
 		}
+		if asset.FilePath != "" {
+			if err := response.BlobFile(ctx, asset.FileName, asset.ContentType, asset.FilePath); err != nil {
+				response.Error(ctx, http.StatusInternalServerError, err.Error())
+			}
+			return
+		}
 		response.Blob(ctx, asset.FileName, asset.ContentType, asset.Data)
 	})
 

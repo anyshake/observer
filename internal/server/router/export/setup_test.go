@@ -268,6 +268,10 @@ func TestSetupPostRejectsBadRequests(t *testing.T) {
 			"start_time": start.Add(time.Second).UnixMilli(), "end_time": start.UnixMilli(),
 			"channel_code": "EHZ", "data_format": "txt",
 		}, status: http.StatusInternalServerError, text: "failed to encode"},
+		{name: "oversized range", body: map[string]any{
+			"start_time": start.UnixMilli(), "end_time": start.Add(maxExportWindow + time.Second).UnixMilli(),
+			"channel_code": "EHZ", "data_format": "txt",
+		}, status: http.StatusBadRequest, text: "exceeds"},
 		{name: "jitter", body: exportBody(start.Add(time.Minute), "EHZ", "wav"), status: http.StatusInternalServerError, text: "jitter"},
 		{name: "channel absent from records", body: exportBody(start, "EHZ", "mseed_int32"), status: http.StatusBadRequest, text: "unknown data type"},
 	}

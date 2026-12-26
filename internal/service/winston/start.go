@@ -7,6 +7,7 @@ import (
 	"math"
 	"runtime/debug"
 	"sort"
+	"sync"
 	"time"
 
 	"github.com/anyshake/observer/internal/dao/model"
@@ -19,8 +20,7 @@ import (
 )
 
 type waveformStore interface {
-	SeisRecordsGetQueryWindow() time.Duration
-	SeisRecordsQuery(context.Context, time.Time, time.Time) ([]model.SeisRecord, error)
+	SeisRecordsQueryEach(context.Context, time.Time, time.Time, func(model.SeisRecord) error) error
 }
 
 type waveformRecord struct {
@@ -168,12 +168,37 @@ func (p *provider) Channels(ctx context.Context) ([]winsgo.Channel, error) {
 	return channels, nil
 }
 
+const (
+	winstonMaxQueryWindow       = time.Hour
+	winstonMaxConcurrentQueries = 4
+	winstonMaxWaveformSamples   = 4_000_000
+)
+
+type queryLimit struct {
+	once  sync.Once
+	slots chan struct{}
+}
+
+func (l *queryLimit) acquire(ctx context.Context) (func(), error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	l.once.Do(func() { l.slots = make(chan struct{}, winstonMaxConcurrentQueries) })
+	select {
+	case l.slots <- struct{}{}:
+		return func() { <-l.slots }, nil
+	default:
+		return nil, errors.New("too many concurrent Winston waveform queries; try again later")
+	}
+}
+
 type consumer struct {
 	stationCode  string
 	networkCode  string
 	locationCode string
 	ringBuffer   *ringbuf.Buffer[winstonRingBuffer]
 	store        waveformStore
+	queries      queryLimit
 }
 
 func (c *consumer) Consume(ctx context.Context, request winsgo.WaveformRequest, deliver winsgo.WaveformHandler) error {
@@ -187,10 +212,15 @@ func (c *consumer) Consume(ctx context.Context, request winsgo.WaveformRequest, 
 	if c.store == nil {
 		return errors.New("Winston waveform store is not configured")
 	}
-	queryWindow := c.store.SeisRecordsGetQueryWindow()
-	if request.EndTime.Sub(request.StartTime) > queryWindow {
-		return fmt.Errorf("Winston query duration exceeds %s limit", queryWindow)
+	if request.EndTime.Sub(request.StartTime) > winstonMaxQueryWindow {
+		return fmt.Errorf("Winston query duration exceeds %s limit", winstonMaxQueryWindow)
 	}
+
+	release, err := c.queries.acquire(ctx)
+	if err != nil {
+		return err
+	}
+	defer release()
 
 	ringRecords, err := c.queryRing(ctx, request)
 	if err != nil {
@@ -249,19 +279,11 @@ func (c *consumer) queryDAO(ctx context.Context, request winsgo.WaveformRequest)
 		return nil, err
 	}
 
-	daoRecords, err := c.store.SeisRecordsQuery(ctx, request.StartTime, request.EndTime)
-	if err != nil {
-		return nil, fmt.Errorf("query Winston waveform history: %w", err)
-	}
-
 	var records []waveformRecord
-	for i := range daoRecords {
-		if err := ctx.Err(); err != nil {
-			return nil, err
-		}
-		timestamp, sampleRate, channelData, err := daoRecords[i].Decode()
+	err := c.store.SeisRecordsQueryEach(ctx, request.StartTime, request.EndTime, func(daoRecord model.SeisRecord) error {
+		timestamp, sampleRate, channelData, err := daoRecord.Decode()
 		if err != nil {
-			return nil, fmt.Errorf("decode Winston waveform history: %w", err)
+			return fmt.Errorf("decode Winston waveform history: %w", err)
 		}
 		for _, channel := range channelData {
 			if channel.ChannelCode != request.Channel.Channel || sampleRate <= 0 || len(channel.Data) == 0 {
@@ -272,10 +294,14 @@ func (c *consumer) queryDAO(ctx context.Context, request winsgo.WaveformRequest)
 				records = append(records, waveformRecord{
 					timestamp:  timestamp,
 					sampleRate: sampleRate,
-					samples:    append([]int32(nil), channel.Data...),
+					samples:    channel.Data,
 				})
 			}
 		}
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("query Winston waveform history: %w", err)
 	}
 	sortRecords(records)
 	return records, nil
@@ -394,6 +420,9 @@ func buildWaveform(start, end time.Time, records []waveformRecord) (winsgo.Wavef
 	}
 
 	count := int(math.Ceil(waveformEnd.Sub(waveformStart).Seconds()*float64(sampleRate) - 1e-9))
+	if count > winstonMaxWaveformSamples {
+		return winsgo.Waveform{}, false, fmt.Errorf("Winston waveform exceeds %d sample limit", winstonMaxWaveformSamples)
+	}
 	samples := make([]int32, count)
 	for i := range samples {
 		samples[i] = math.MinInt32

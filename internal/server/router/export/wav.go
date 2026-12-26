@@ -1,18 +1,18 @@
 package export
 
 import (
+	"bytes"
 	"context"
+	"encoding/binary"
 	"errors"
 	"fmt"
+	"io"
 	"math"
 	"time"
 
 	"github.com/anyshake/observer/config"
 	"github.com/anyshake/observer/internal/dao/action"
 	"github.com/anyshake/observer/internal/dao/model"
-	"github.com/anyshake/observer/pkg/seekbuf"
-	"github.com/go-audio/audio"
-	"github.com/go-audio/wav"
 )
 
 const FILTER_NUM_TAPS = 101
@@ -30,34 +30,159 @@ func (e *seismicDataEncoderWavImpl) GetName() string {
 }
 
 func (e *seismicDataEncoderWavImpl) Encode(ctx context.Context, records seismicRecordIterator, channelCode string) ([]byte, error) {
+	var buffer bytes.Buffer
+	written, err := e.EncodeTo(ctx, records, channelCode, &buffer)
+	if err != nil {
+		return nil, err
+	}
+	if written == 0 {
+		return nil, nil
+	}
+	return buffer.Bytes(), nil
+}
+
+func (e *seismicDataEncoderWavImpl) EncodeTo(ctx context.Context, records seismicRecordIterator, channelCode string, dst io.Writer) (int64, error) {
 	var channelBuffer []int32
 	recordRange, err := forEachContinuousChannelRecord(records, channelCode, func(_ model.SeisRecord, samples []int32) error {
 		channelBuffer = append(channelBuffer, samples...)
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return 0, err
 	}
 	if recordRange.Count == 0 {
-		return nil, nil
+		return 0, nil
 	}
 	if recordRange.SampleRate <= 0 {
-		return nil, errors.New("invalid sample rate")
+		return 0, errors.New("invalid sample rate")
 	}
 
-	audioData := e.normalizeToInt16(channelBuffer)
+	var absMaxVal float64
+	for _, value := range channelBuffer {
+		if absValue := math.Abs(float64(value)); absValue > absMaxVal {
+			absMaxVal = absValue
+		}
+	}
+	var scaleFactor float64
+	if absMaxVal > 0 {
+		scaleFactor = float64(math.MaxInt16) / absMaxVal
+	}
+
 	playbackSampleRate := recordRange.SampleRate * 30
 	filterKernel := e.getLowPassFilter(playbackSampleRate, 40, FILTER_NUM_TAPS)
-	audioData = e.applyFilter(audioData, filterKernel)
 
-	interpolatedData := e.linearInterpolate(audioData, playbackSampleRate, e.outputSampleRate)
+	return writeStreamedWav(dst, channelBuffer, scaleFactor, filterKernel, playbackSampleRate, e.outputSampleRate)
+}
 
-	dataBytes, err := e.saveToWavBytes(interpolatedData, e.outputSampleRate)
-	if err != nil {
-		return nil, err
+func writeStreamedWav(
+	dst io.Writer,
+	rawSamples []int32,
+	scaleFactor float64,
+	kernel []float64,
+	oldRate, newRate int,
+) (int64, error) {
+	outLen := len(rawSamples)
+	interpolate := oldRate != newRate && oldRate > 0 && len(rawSamples) > 0
+	if interpolate {
+		outLen = int(float64(len(rawSamples)) * float64(newRate) / float64(oldRate))
 	}
 
-	return dataBytes, nil
+	dataSize := uint64(outLen) * 2
+	if dataSize > math.MaxUint32-36 {
+		return 0, errors.New("wav output exceeds RIFF size limit")
+	}
+
+	var header [44]byte
+	copy(header[0:4], "RIFF")
+	binary.LittleEndian.PutUint32(header[4:8], uint32(36+dataSize))
+	copy(header[8:12], "WAVE")
+	copy(header[12:16], "fmt ")
+	binary.LittleEndian.PutUint32(header[16:20], 16)
+	binary.LittleEndian.PutUint16(header[20:22], 1) // PCM
+	binary.LittleEndian.PutUint16(header[22:24], 1) // mono
+	binary.LittleEndian.PutUint32(header[24:28], uint32(newRate))
+	binary.LittleEndian.PutUint32(header[28:32], uint32(newRate*2))
+	binary.LittleEndian.PutUint16(header[32:34], 2)  // block align
+	binary.LittleEndian.PutUint16(header[34:36], 16) // bits per sample
+	copy(header[36:40], "data")
+	binary.LittleEndian.PutUint32(header[40:44], uint32(dataSize))
+
+	n, err := dst.Write(header[:])
+	written := int64(n)
+	if err != nil {
+		return written, err
+	}
+	if outLen == 0 {
+		return written, nil
+	}
+
+	// Cache two adjacent filtered input samples so monotonic linear interpolation
+	// computes the FIR convolution at most once per input sample with O(1) memory.
+	numTaps := len(kernel)
+	cachedIdx0, cachedIdx1 := -1, -1
+	var cachedVal0, cachedVal1 int16
+	filteredAt := func(idx int) int16 {
+		if idx == cachedIdx0 {
+			return cachedVal0
+		}
+		if idx == cachedIdx1 {
+			return cachedVal1
+		}
+		var val int16
+		if scaleFactor > 0 {
+			sum := 0.0
+			limit := min(numTaps, idx+1)
+			for j := range limit {
+				norm := int16(float64(rawSamples[idx-j]) * scaleFactor)
+				sum += float64(norm) * kernel[j]
+			}
+			val = int16(sum)
+		}
+		cachedIdx0, cachedVal0 = cachedIdx1, cachedVal1
+		cachedIdx1, cachedVal1 = idx, val
+		return val
+	}
+
+	const pcmChunkBytes = 8192
+	pcmBuf := make([]byte, 0, pcmChunkBytes)
+	flush := func() error {
+		if len(pcmBuf) == 0 {
+			return nil
+		}
+		wn, writeErr := dst.Write(pcmBuf)
+		written += int64(wn)
+		pcmBuf = pcmBuf[:0]
+		return writeErr
+	}
+
+	scale := float64(oldRate) / float64(newRate)
+	for i := range outLen {
+		var sample int16
+		if !interpolate {
+			sample = filteredAt(i)
+		} else {
+			origIndex := float64(i) * scale
+			index := int(origIndex)
+			fraction := origIndex - float64(index)
+			if index+1 < len(rawSamples) {
+				a := filteredAt(index)
+				b := filteredAt(index + 1)
+				sample = int16(float64(a)*(1-fraction) + float64(b)*fraction)
+			} else {
+				sample = filteredAt(index)
+			}
+		}
+		pcmBuf = binary.LittleEndian.AppendUint16(pcmBuf, uint16(sample))
+		if len(pcmBuf) >= pcmChunkBytes {
+			if err := flush(); err != nil {
+				return written, err
+			}
+		}
+	}
+	if err := flush(); err != nil {
+		return written, err
+	}
+	return written, nil
 }
 
 func (e *seismicDataEncoderWavImpl) GetFileName(ctx context.Context, startTime time.Time, channelCode string) (string, error) {
@@ -178,27 +303,4 @@ func (e *seismicDataEncoderWavImpl) applyFilter(data []int16, kernel []float64) 
 	}
 
 	return filtered
-}
-
-func (e *seismicDataEncoderWavImpl) saveToWavBytes(data []int16, sampleRate int) ([]byte, error) {
-	var buf seekbuf.Buffer
-	encoder := wav.NewEncoder(&buf, sampleRate, 16, 1, 1)
-	audioSamples := make([]int, len(data))
-	for i, value := range data {
-		audioSamples[i] = int(value)
-	}
-	buffer := &audio.IntBuffer{
-		Data:   audioSamples,
-		Format: &audio.Format{SampleRate: sampleRate, NumChannels: 1},
-	}
-
-	if err := encoder.Write(buffer); err != nil {
-		return nil, err
-	}
-
-	if err := encoder.Close(); err != nil {
-		return nil, err
-	}
-
-	return buf.Bytes(), nil
 }

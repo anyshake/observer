@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"runtime/debug"
+	"sync"
 	"time"
 
 	"github.com/anyshake/observer/config"
@@ -19,14 +21,14 @@ import (
 	"github.com/samber/lo"
 )
 
-// Keep the number of concurrently retained plot spans small. Each worker can
-// hold the source samples, normalized samples and rendered points for a span.
-const plotWorkers = 2
+// Render each channel with a single heligo worker because all channels are
+// already rendered in parallel from a shared single-pass database stream.
+const plotWorkers = 1
+
+var _ heligo.BlockDataProvider = (*provider)(nil)
 
 type provider struct {
-	ctx           context.Context
 	actionHandler *action.Handler
-	queryCache    queryCache
 
 	stationCode  string
 	networkCode  string
@@ -35,118 +37,150 @@ type provider struct {
 	channelCode string
 }
 
+type channelRenderTarget struct {
+	channelCode string
+	scaleFactor float64
+	filePath    string
+}
+
 func (d *provider) GetPlotName() string { return "AnyShake Observer" }
 func (d *provider) GetStation() string  { return d.stationCode }
 func (d *provider) GetNetwork() string  { return d.networkCode }
 func (d *provider) GetChannel() string  { return d.channelCode }
 func (d *provider) GetLocation() string { return d.locationCode }
-func (d *provider) GetPlotData(startTime, endTime time.Time) ([]heligo.PlotData, error) {
+
+func (d *provider) StreamBlocks(ctx context.Context, startTime, endTime time.Time, yield func(heligo.SampleBlock) error) error {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if yield == nil {
+		return errors.New("helicorder block yield callback is nil")
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+
 	startTimestamp := startTime.Add(-time.Second)
 	endTimestamp := endTime.Add(time.Second)
-	cacheKey := queryCacheKey{
-		StartUnixMilli: startTimestamp.UnixMilli(),
-		EndUnixMilli:   endTimestamp.UnixMilli(),
-	}
 
-	if d.queryCache != nil {
-		var plotData []heligo.PlotData
-		found, err := d.queryCache.Read(cacheKey, d.channelCode, func(sampleRate int, timestamp int64, samples []int32) {
-			plotData = appendChannelSamples(plotData, sampleRate, timestamp, samples)
-		})
-		if err != nil {
-			logger.GetLogger(ID).Warnf("failed to read waveform cache for timestamp %d, falling back to database: %v", cacheKey.StartUnixMilli, err)
-		} else if found {
-			return plotData, nil
-		}
-	}
-
-	var plotData []heligo.PlotData
-	var cacheWriter queryCacheWriter
-	var err error
-	if d.queryCache != nil {
-		cacheWriter, err = d.queryCache.NewWriter(cacheKey)
-		if err != nil {
-			logger.GetLogger(ID).Warnf("failed to create waveform cache for timestamp %d: %v", cacheKey.StartUnixMilli, err)
-		}
-	}
-	err = d.actionHandler.SeisRecordsQueryEach(d.ctx, startTimestamp, endTimestamp, func(record model.SeisRecord) error {
+	emitter := newBlockEmitter(startTime, endTime, yield)
+	err := d.actionHandler.SeisRecordsQueryEach(ctx, startTimestamp, endTimestamp, func(record model.SeisRecord) error {
 		_, sampleRate, channelData, err := record.Decode()
 		if err != nil {
 			return fmt.Errorf("failed to decode seismic waveform record on timestamp %d: %w", record.RecordTime, err)
 		}
-		plotData = appendChannelPlotData(plotData, sampleRate, record.RecordTime, channelData, d.channelCode)
-		if cacheWriter != nil {
-			if err := cacheWriter.Write(queryCacheData{
-				SampleRate:  sampleRate,
-				Timestamp:   record.RecordTime,
-				ChannelData: channelData,
-			}); err != nil {
-				logger.GetLogger(ID).Warnf("failed to write waveform cache for timestamp %d: %v", cacheKey.StartUnixMilli, err)
-				cacheWriter.Abort()
-				cacheWriter = nil
-			}
-		}
-		return nil
+		return emitter.emitChannelData(sampleRate, record.RecordTime, channelData, d.channelCode)
 	})
 	if err != nil {
-		if cacheWriter != nil {
-			cacheWriter.Abort()
-		}
-		return nil, fmt.Errorf("failed to query seismic waveform records: %w", err)
+		return fmt.Errorf("failed to query seismic waveform records: %w", err)
 	}
 
-	if cacheWriter != nil {
-		if err := cacheWriter.Commit(); err != nil {
-			logger.GetLogger(ID).Warnf("failed to commit waveform cache for timestamp %d: %v", cacheKey.StartUnixMilli, err)
-		}
-	}
-
-	return plotData, nil
+	return nil
 }
 
-func appendChannelPlotData(
-	plotData []heligo.PlotData,
+type blockEmitter struct {
+	startTime      time.Time
+	endTime        time.Time
+	yield          func(heligo.SampleBlock) error
+	hasLastSample  bool
+	lastSampleTime time.Time
+}
+
+func newBlockEmitter(startTime, endTime time.Time, yield func(heligo.SampleBlock) error) *blockEmitter {
+	return &blockEmitter{
+		startTime: startTime,
+		endTime:   endTime,
+		yield:     yield,
+	}
+}
+
+func (e *blockEmitter) emitChannelData(
 	sampleRate int,
 	timestamp int64,
 	channelData []explorer.ChannelData,
 	channelCode string,
-) []heligo.PlotData {
+) error {
 	if sampleRate <= 0 {
-		return plotData
+		return nil
 	}
 
-	var samples []int32
 	for i := range channelData {
 		if channelData[i].ChannelCode == channelCode {
-			samples = channelData[i].Data
-			break
+			return e.emit(sampleRate, timestamp, channelData[i].Data)
 		}
 	}
-	if len(samples) == 0 {
-		return plotData
-	}
-	return appendChannelSamples(plotData, sampleRate, timestamp, samples)
+	return nil
 }
 
-func appendChannelSamples(plotData []heligo.PlotData, sampleRate int, timestamp int64, samples []int32) []heligo.PlotData {
+func (e *blockEmitter) emit(sampleRate int, timestamp int64, samples []int32) error {
 	if sampleRate <= 0 || len(samples) == 0 {
-		return plotData
+		return nil
 	}
 
 	// A partial record is still useful. Limiting the count also avoids a panic
 	// when malformed input declares a sample rate larger than its data slice.
 	sampleCount := min(sampleRate, len(samples))
-	start := len(plotData)
-	plotData = append(plotData, make([]heligo.PlotData, sampleCount)...)
-	for i := range sampleCount {
-		timeOffset := int64(i * 1000 / sampleRate)
-		plotData[start+i] = heligo.PlotData{
-			Time:  time.UnixMilli(timestamp + timeOffset),
-			Value: float64(samples[i]),
+	interval := sampleIntervalForRate(sampleRate)
+	if interval <= 0 {
+		return nil
+	}
+
+	blockStart := time.UnixMilli(timestamp)
+	values := samples[:sampleCount]
+
+	// Skip leading samples that would move backwards relative to an earlier
+	// yielded sample (for example after a small backward clock adjustment).
+	if e.hasLastSample && blockStart.Before(e.lastSampleTime) {
+		delta := e.lastSampleTime.Sub(blockStart)
+		skip := int((delta + interval - 1) / interval)
+		if skip >= len(values) {
+			return nil
+		}
+		blockStart = blockStart.Add(time.Duration(skip) * interval)
+		values = values[skip:]
+	}
+
+	if !blockStart.Before(e.endTime) {
+		return nil
+	}
+
+	firstIdx := 0
+	if blockStart.Before(e.startTime) {
+		delta := e.startTime.Sub(blockStart)
+		firstIdx = int((delta + interval - 1) / interval)
+		if firstIdx >= len(values) {
+			return nil
 		}
 	}
 
-	return plotData
+	lastIdx := len(values) - 1
+	if maxOffset := e.endTime.Sub(blockStart) - 1; maxOffset < time.Duration(lastIdx)*interval {
+		lastIdx = int(maxOffset / interval)
+	}
+	if lastIdx < firstIdx {
+		return nil
+	}
+
+	blockStart = blockStart.Add(time.Duration(firstIdx) * interval)
+	values = values[firstIdx : lastIdx+1]
+	if err := e.yield(heligo.SampleBlock{
+		StartTime:      blockStart,
+		SampleInterval: interval,
+		Values:         values,
+	}); err != nil {
+		return err
+	}
+
+	e.lastSampleTime = blockStart.Add(time.Duration(len(values)-1) * interval)
+	e.hasLastSample = true
+	return nil
+}
+
+func sampleIntervalForRate(sampleRate int) time.Duration {
+	if sampleRate <= 0 {
+		return 0
+	}
+	return time.Duration(math.Round(float64(time.Second) / float64(sampleRate)))
 }
 
 func (d *provider) setChannelCode(channelCode string) {
@@ -173,7 +207,6 @@ func (s *HelicorderServiceImpl) Start(ctx context.Context) error {
 		s.ctx, s.cancelFn = context.WithCancel(s.parentCtx)
 	}
 	runCtx, runCancel := s.ctx, s.cancelFn
-	s.dataProvider.ctx = runCtx
 
 	channelCodes, err := (&config.StationChannelCodesConfigConstraintImpl{}).Get(runCtx, s.dataProvider.actionHandler)
 	if err != nil {
@@ -182,10 +215,6 @@ func (s *HelicorderServiceImpl) Start(ctx context.Context) error {
 	}
 
 	logger.GetLogger(ID).Infof("generated helicorder images will be saved to %s", s.filePath)
-	logger.GetLogger(ID).Infof("helicorder waveform cache storage: %s", s.cacheStorage)
-	if s.cacheStorage == CACHE_STORAGE_DISK {
-		logger.GetLogger(ID).Infof("helicorder waveform cache path: %s", s.cachePath)
-	}
 
 	s.status.SetStartedAt(s.timeSource.Now())
 	s.status.SetIsRunning(true)
@@ -215,6 +244,8 @@ func (s *HelicorderServiceImpl) Start(ctx context.Context) error {
 				hardwareConfig := s.hardwareDev.GetConfig()
 				availableChannelCode := hardwareConfig.GetChannelCodes()
 
+				dateDir := filepath.Join(s.filePath, currentTime.UTC().Format("2006-01-02"))
+				var targets []channelRenderTarget
 				for channelIdx, channelCode := range channelCodes.([]string) {
 					if !lo.Contains(availableChannelCode, channelCode) {
 						logger.GetLogger(ID).Infof("skipping channel %s: not available in current hardware configuration", channelCode)
@@ -226,46 +257,26 @@ func (s *HelicorderServiceImpl) Start(ctx context.Context) error {
 						logger.GetLogger(ID).Warnf("skipping channel %s: scale factor is zero or undefined", channelCode)
 						continue
 					}
-					scaleFactor := s.scaleFactors[channelIdx]
 
-					helicorderCtx, err := heligo.New(&s.dataProvider, 24*time.Hour, time.Duration(s.timeSpan)*time.Minute)
-					if err != nil {
-						logger.GetLogger(ID).Errorf("failed to create helicorder context: %v", err)
-						continue
-					}
+					targets = append(targets, channelRenderTarget{
+						channelCode: channelCode,
+						scaleFactor: s.scaleFactors[channelIdx],
+						filePath:    filepath.Join(dateDir, s.getHelicorderFileName(currentTime, channelCode)),
+					})
+				}
 
-					// Update current channel code
-					s.dataProvider.setChannelCode(channelCode)
-					logger.GetLogger(ID).Infof("start plotting helicorder for channel %s", channelCode)
-
-					if err = helicorderCtx.Plot(currentTime, plotWorkers, s.spanSamples, scaleFactor, s.lineWidth, nil); err != nil {
-						logger.GetLogger(ID).Errorf("failed to plot helicorder for %s: %v", channelCode, err)
-						continue
-					}
-
-					dateDir := filepath.Join(s.filePath, currentTime.UTC().Format("2006-01-02"))
-					filePath := filepath.Join(dateDir, s.getHelicorderFileName(currentTime, channelCode))
-
+				if len(targets) > 0 {
 					if err := os.MkdirAll(dateDir, 0755); err != nil {
 						logger.GetLogger(ID).Errorf("failed to create directory %s: %v", dateDir, err)
-						continue
-					}
-
-					if err = helicorderCtx.Save(s.imageSize, filePath); err != nil {
-						logger.GetLogger(ID).Errorf("failed to save helicorder for %s: %v", channelCode, err)
-						continue
-					}
-
-					logger.GetLogger(ID).Infof("helicorder for %s has been saved to %s", channelCode, filePath)
-				}
-
-				if s.dataProvider.queryCache != nil {
-					if err := s.dataProvider.queryCache.Clear(); err != nil {
-						logger.GetLogger(ID).Warnf("failed to clear waveform cache: %v", err)
+					} else {
+						s.renderChannels(runCtx, currentTime, targets)
+						if runCtx.Err() != nil {
+							return
+						}
 					}
 				}
 
-				// Plotting has a deliberately short-lived, comparatively large working set.
+				// Plotting has a deliberately short-lived working set.
 				// Return it to the OS after the hourly batch has completed.
 				debug.FreeOSMemory()
 
@@ -284,6 +295,56 @@ func (s *HelicorderServiceImpl) Start(ctx context.Context) error {
 	}()
 
 	return nil
+}
+
+func (s *HelicorderServiceImpl) renderChannels(ctx context.Context, currentTime time.Time, targets []channelRenderTarget) {
+	if len(targets) == 0 {
+		return
+	}
+
+	fanout := newRowFanout(ctx, s.dataProvider.actionHandler, len(targets))
+	defer fanout.wait()
+
+	var wg sync.WaitGroup
+	for idx, target := range targets {
+		wg.Add(1)
+		go func(consumerID int, target channelRenderTarget) {
+			defer wg.Done()
+			defer fanout.leave(consumerID)
+
+			chProvider := &fanoutProvider{
+				base:        &s.dataProvider,
+				channelCode: target.channelCode,
+				consumerID:  consumerID,
+				fanout:      fanout,
+			}
+			helicorderCtx, err := heligo.New(chProvider, 24*time.Hour, time.Duration(s.timeSpan)*time.Minute)
+			if err != nil {
+				logger.GetLogger(ID).Errorf("failed to create helicorder context for %s: %v", target.channelCode, err)
+				return
+			}
+
+			logger.GetLogger(ID).Infof("start plotting helicorder for channel %s", target.channelCode)
+			if err := helicorderCtx.RenderFile(ctx, currentTime, heligo.RenderOptions{
+				Width:       s.imageSize,
+				Height:      s.imageSize,
+				Format:      s.imageFormat,
+				Workers:     plotWorkers,
+				MaxSamples:  s.spanSamples,
+				ScaleFactor: target.scaleFactor,
+				LineWidth:   s.lineWidth,
+			}, target.filePath); err != nil {
+				if ctx.Err() != nil {
+					return
+				}
+				logger.GetLogger(ID).Errorf("failed to render helicorder for %s: %v", target.channelCode, err)
+				return
+			}
+
+			logger.GetLogger(ID).Infof("helicorder for %s has been saved to %s", target.channelCode, target.filePath)
+		}(idx, target)
+	}
+	wg.Wait()
 }
 
 func (s *HelicorderServiceImpl) getDurationToNextTime(currentTime time.Time) time.Duration {

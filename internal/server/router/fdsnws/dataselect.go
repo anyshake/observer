@@ -21,15 +21,14 @@ func (p *dataSelectProvider) DataSelect(query fdsnwsgo.DataSelectQuery) (fdsnwsg
 	if len(query.Selections) > 100 {
 		return result, fdsnwsgo.ProviderErrorClient, errors.New("at most 100 selections are allowed")
 	}
-	window := p.handler.SeisRecordsGetQueryWindow()
 	var total time.Duration
 	for _, selection := range query.Selections {
 		if selection.Start == nil || selection.End == nil {
 			return result, fdsnwsgo.ProviderErrorClient, errors.New("starttime and endtime are required")
 		}
 		duration := selection.End.Sub(*selection.Start)
-		if duration < 0 || duration > window-total {
-			return result, fdsnwsgo.ProviderErrorClient, fmt.Errorf("total query duration exceeds %s limit", window)
+		if duration < 0 || duration > maxDataSelectWindow-total {
+			return result, fdsnwsgo.ProviderErrorClient, fmt.Errorf("total query duration exceeds %s limit", maxDataSelectWindow)
 		}
 		total += duration
 	}
@@ -41,7 +40,17 @@ func (p *dataSelectProvider) DataSelect(query fdsnwsgo.DataSelectQuery) (fdsnwsg
 	if query.Quality != "B" && query.Quality != "D" {
 		return result, fdsnwsgo.ProviderErrorNone, fdsnwsgo.ErrNoData
 	}
+
+	release, err := p.dataSelectSlots.acquire(p.ctx)
+	if err != nil {
+		return result, fdsnwsgo.ProviderErrorServer, err
+	}
+	defer release()
+
 	deviceConfig := p.device.GetConfig()
+	byChannel := make(map[string][]fdsnwsgo.DataRecord)
+	totalSamples := 0
+	var errSampleLimit = errors.New("dataselect query exceeds sample limit; select a shorter time range")
 	for _, selection := range query.Selections {
 		if !matches(selection.Network, network) || !matches(selection.Station, station) || !matches(selection.Location, location) {
 			continue
@@ -49,50 +58,85 @@ func (p *dataSelectProvider) DataSelect(query fdsnwsgo.DataSelectQuery) (fdsnwsg
 		// Include the packet preceding starttime, then trim to exact sample boundaries.
 		padding := max(deviceConfig.GetPacketInterval(), time.Second)
 		start, end := selection.Start.Add(-padding), *selection.End
-		for !start.After(end) {
-			chunkEnd := start.Add(window)
-			if chunkEnd.After(end) {
-				chunkEnd = end
-			}
-			err := p.handler.SeisRecordsQueryEach(p.ctx, start, chunkEnd, func(record model.SeisRecord) error {
-				timestamp, rate, channels, err := record.Decode()
-				if err != nil {
-					return err
-				}
-				if rate <= 0 || timestamp.After(end) {
-					return nil
-				}
-				for _, channel := range channels {
-					if !matches(selection.Channel, channel.ChannelCode) {
-						continue
-					}
-					first := 0
-					if timestamp.Before(*selection.Start) {
-						first = int((selection.Start.Sub(timestamp)*time.Duration(rate) + time.Second - 1) / time.Second)
-					}
-					last := min(len(channel.Data), int(end.Sub(timestamp)*time.Duration(rate)/time.Second)+1)
-					if first >= last {
-						continue
-					}
-					result.Records = append(result.Records, fdsnwsgo.DataRecord{
-						Network: network, Station: station, Location: location, Channel: channel.ChannelCode,
-						Quality: "D", StartTime: timestamp.Add(time.Duration(first) * time.Second / time.Duration(rate)).UTC(),
-						SampleRate: float64(rate), Samples: channel.Data[first:last],
-					})
-				}
-				return nil
-			})
+		err := p.handler.SeisRecordsQueryEach(p.ctx, start, end, func(record model.SeisRecord) error {
+			timestamp, rate, channels, err := record.Decode()
 			if err != nil {
-				return fdsnwsgo.DataSelectResult{}, fdsnwsgo.ProviderErrorServer, err
+				return err
 			}
-			start = chunkEnd.Add(time.Millisecond)
+			if rate <= 0 || timestamp.After(end) {
+				return nil
+			}
+			for _, channel := range channels {
+				if !matches(selection.Channel, channel.ChannelCode) {
+					continue
+				}
+				first := 0
+				if timestamp.Before(*selection.Start) {
+					first = int((selection.Start.Sub(timestamp)*time.Duration(rate) + time.Second - 1) / time.Second)
+				}
+				last := min(len(channel.Data), int(end.Sub(timestamp)*time.Duration(rate)/time.Second)+1)
+				if first >= last {
+					continue
+				}
+				sampleCount := last - first
+				if sampleCount > maxDataSelectSamples-totalSamples {
+					return errSampleLimit
+				}
+				totalSamples += sampleCount
+				rec := fdsnwsgo.DataRecord{
+					Network: network, Station: station, Location: location, Channel: channel.ChannelCode,
+					Quality: "D", StartTime: timestamp.Add(time.Duration(first) * time.Second / time.Duration(rate)).UTC(),
+					SampleRate: float64(rate), Samples: channel.Data[first:last],
+				}
+				byChannel[channel.ChannelCode] = appendOrMergeRecord(byChannel[channel.ChannelCode], rec)
+			}
+			return nil
+		})
+		if err != nil {
+			if errors.Is(err, errSampleLimit) {
+				return fdsnwsgo.DataSelectResult{}, fdsnwsgo.ProviderErrorClient, err
+			}
+			return fdsnwsgo.DataSelectResult{}, fdsnwsgo.ProviderErrorServer, err
 		}
 	}
-	result.Records = mergeRecords(result.Records)
+
+	channelNames := make([]string, 0, len(byChannel))
+	for name := range byChannel {
+		channelNames = append(channelNames, name)
+	}
+	sort.Strings(channelNames)
+
+	for _, name := range channelNames {
+		channelRecords := byChannel[name]
+		if len(query.Selections) > 1 {
+			channelRecords = mergeRecords(channelRecords)
+		}
+		result.Records = append(result.Records, channelRecords...)
+	}
 	if len(result.Records) == 0 {
 		return result, fdsnwsgo.ProviderErrorNone, fdsnwsgo.ErrNoData
 	}
 	return result, fdsnwsgo.ProviderErrorNone, nil
+}
+
+// appendOrMergeRecord merges contiguous/overlapping in-order records in place
+// so single-selection queries avoid holding a duplicate copy of all samples.
+func appendOrMergeRecord(existing []fdsnwsgo.DataRecord, record fdsnwsgo.DataRecord) []fdsnwsgo.DataRecord {
+	if len(existing) > 0 {
+		last := &existing[len(existing)-1]
+		if last.Channel == record.Channel && last.SampleRate == record.SampleRate && !record.StartTime.Before(last.StartTime) {
+			rate := int64(last.SampleRate)
+			next := last.StartTime.Add(time.Duration(len(last.Samples)) * time.Second / time.Duration(rate))
+			if !record.StartTime.After(next) {
+				skip := int((next.Sub(record.StartTime)*time.Duration(rate) + time.Second - 1) / time.Second)
+				if skip < len(record.Samples) {
+					last.Samples = append(last.Samples, record.Samples[skip:]...)
+				}
+				return existing
+			}
+		}
+	}
+	return append(existing, record)
 }
 
 // Merge contiguous packets and overlapping POST selections before applying

@@ -13,6 +13,7 @@ import (
 	"github.com/anyshake/observer/internal/testsupport"
 	"github.com/anyshake/observer/pkg/logger"
 	"github.com/anyshake/observer/pkg/timesource"
+	"github.com/bclswl0827/heligo"
 )
 
 func TestFilesAndPlotData(t *testing.T) {
@@ -26,12 +27,6 @@ func TestFilesAndPlotData(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := setConstraint(t, handler, svc, "file_path", dir); err != nil {
-		t.Fatal(err)
-	}
-	if err := setConstraint(t, handler, svc, "cache_storage", CACHE_STORAGE_DISABLED); err != nil {
-		t.Fatal(err)
-	}
-	if err := setConstraint(t, handler, svc, "cache_path", dir); err != nil {
 		t.Fatal(err)
 	}
 	if err := svc.Init(t.Context()); err != nil {
@@ -83,8 +78,11 @@ func TestFilesAndPlotData(t *testing.T) {
 		t.Fatalf("assets = %#v, %v", assets, err)
 	}
 	data, err := svc.GetAssetData(plot)
-	if err != nil || string(data.Data) != "png" {
+	if err != nil || data.FilePath == "" || data.FileName != "plot.png" {
 		t.Fatalf("asset = %#v, %v", data, err)
+	}
+	if raw, err := os.ReadFile(data.FilePath); err != nil || string(raw) != "png" {
+		t.Fatalf("asset file = %q, %v", string(raw), err)
 	}
 	if _, err := svc.GetAssetData(filepath.Join(dir, "note.txt")); err == nil {
 		t.Fatal("non-image asset was accepted")
@@ -105,13 +103,9 @@ func TestFilesAndPlotData(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	cache, err := newQueryCache(CACHE_STORAGE_MEMORY, "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	svc.dataProvider.queryCache = cache
-	svc.dataProvider.ctx = context.Background()
+	testsupport.EnsureSeisTable(t, database, fixed.Add(-24*time.Hour))
 	testsupport.EnsureSeisTable(t, database, fixed)
+	testsupport.EnsureSeisTable(t, database, fixed.Add(24*time.Hour))
 	record := model.SeisRecord{}
 	if err := record.Encode(fixed, 2, []explorer.ChannelData{{ChannelCode: "EHZ", Data: []int32{3, 4}}}); err != nil {
 		t.Fatal(err)
@@ -119,20 +113,47 @@ func TestFilesAndPlotData(t *testing.T) {
 	if err := handler.SeisRecordsCreate(t.Context(), record); err != nil {
 		t.Fatal(err)
 	}
-	plotted, err := svc.dataProvider.GetPlotData(fixed, fixed.Add(time.Second))
-	if err != nil || len(plotted) == 0 {
-		t.Fatalf("plot data = %#v, %v", plotted, err)
+	collectBlocks := func(ctx context.Context) ([]heligo.SampleBlock, error) {
+		var blocks []heligo.SampleBlock
+		err := svc.dataProvider.StreamBlocks(ctx, fixed, fixed.Add(time.Second), func(b heligo.SampleBlock) error {
+			blocks = append(blocks, heligo.SampleBlock{
+				StartTime:      b.StartTime,
+				SampleInterval: b.SampleInterval,
+				Values:         append([]int32(nil), b.Values...),
+			})
+			return nil
+		})
+		return blocks, err
 	}
-	cached, err := svc.dataProvider.GetPlotData(fixed, fixed.Add(time.Second))
-	if err != nil || len(cached) != len(plotted) {
-		t.Fatalf("cached plot data = %#v, %v", cached, err)
+	plotted, err := collectBlocks(context.Background())
+	if err != nil || len(plotted) != 1 || len(plotted[0].Values) != 2 {
+		t.Fatalf("streamed blocks = %#v, %v", plotted, err)
 	}
+
+	heli, err := heligo.New(&svc.dataProvider, 24*time.Hour, 15*time.Minute)
+	if err != nil {
+		t.Fatalf("heligo.New() error = %v", err)
+	}
+	outPath := filepath.Join(t.TempDir(), "test.svg")
+	if err := heli.RenderFile(t.Context(), fixed, heligo.RenderOptions{
+		Width:       400,
+		Height:      400,
+		Format:      IMAGE_FORMAT_SVG,
+		Workers:     plotWorkers,
+		MaxSamples:  200,
+		ScaleFactor: 1,
+		LineWidth:   1,
+	}, outPath); err != nil {
+		t.Fatalf("RenderFile() error = %v", err)
+	}
+	if info, err := os.Stat(outPath); err != nil || info.Size() == 0 {
+		t.Fatalf("rendered helicorder file missing or empty: info=%v err=%v", info, err)
+	}
+
 	canceled, stop := context.WithCancel(context.Background())
 	stop()
-	svc.dataProvider.ctx = canceled
-	svc.dataProvider.queryCache = nil
-	if _, err := svc.dataProvider.GetPlotData(fixed, fixed.Add(time.Second)); err == nil {
-		t.Fatal("canceled plot query succeeded")
+	if _, err := collectBlocks(canceled); err == nil {
+		t.Fatal("canceled stream query succeeded")
 	}
 }
 
@@ -147,12 +168,6 @@ func TestLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := setConstraint(t, handler, svc, "file_path", dir); err != nil {
-		t.Fatal(err)
-	}
-	if err := setConstraint(t, handler, svc, "cache_storage", CACHE_STORAGE_DISABLED); err != nil {
-		t.Fatal(err)
-	}
-	if err := setConstraint(t, handler, svc, "cache_path", dir); err != nil {
 		t.Fatal(err)
 	}
 	if err := svc.Init(t.Context()); err != nil {

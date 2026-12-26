@@ -3,6 +3,7 @@ package export
 import (
 	"context"
 	"fmt"
+	"io"
 	"time"
 
 	"github.com/anyshake/observer/config"
@@ -72,12 +73,21 @@ func (e *seismicDataEncoderSacImpl) Encode(ctx context.Context, records seismicR
 	return dataBytes, nil
 }
 
+func (e *seismicDataEncoderSacImpl) EncodeTo(ctx context.Context, records seismicRecordIterator, channelCode string, dst io.Writer) (int64, error) {
+	dataBytes, err := e.Encode(ctx, records, channelCode)
+	if err != nil || len(dataBytes) == 0 {
+		return 0, err
+	}
+	n, err := dst.Write(dataBytes)
+	return int64(n), err
+}
+
 func (e *seismicDataEncoderSacImpl) GetFileName(ctx context.Context, startTime time.Time, channelCode string) (string, error) {
 	stationCode, err := e.stationCodeConfig.Get(ctx, e.actionHandler)
 	if err != nil {
 		return "", err
 	}
-	locationCode, err := e.stationCodeConfig.Get(ctx, e.actionHandler)
+	locationCode, err := e.locationCodeConfig.Get(ctx, e.actionHandler)
 	if err != nil {
 		return "", err
 	}

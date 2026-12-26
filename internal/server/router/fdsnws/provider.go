@@ -2,8 +2,10 @@ package fdsnws
 
 import (
 	"context"
+	"net/http"
 	"path"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/anyshake/observer/config"
@@ -12,11 +14,39 @@ import (
 	fdsnwsgo "github.com/bclswl0827/fdsnws-go"
 )
 
+const (
+	maxDataSelectWindow     = time.Hour
+	maxConcurrentDataSelect = 2
+	maxDataSelectSamples    = 8_000_000
+)
+
+type dataSelectLimit struct {
+	once  sync.Once
+	slots chan struct{}
+}
+
+func (l *dataSelectLimit) acquire(ctx context.Context) (func(), error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	l.once.Do(func() { l.slots = make(chan struct{}, maxConcurrentDataSelect) })
+	select {
+	case l.slots <- struct{}{}:
+		return func() { <-l.slots }, nil
+	default:
+		return nil, &fdsnwsgo.HTTPError{
+			Status: http.StatusServiceUnavailable,
+			Detail: "too many concurrent dataselect queries; try again later",
+		}
+	}
+}
+
 type provider struct {
 	fdsnwsgo.UnimplementedProvider
-	handler *action.Handler
-	device  hardware.IHardware
-	now     func() time.Time
+	handler         *action.Handler
+	device          hardware.IHardware
+	now             func() time.Time
+	dataSelectSlots dataSelectLimit
 }
 
 func (p *provider) Now() time.Time { return p.now().UTC() }

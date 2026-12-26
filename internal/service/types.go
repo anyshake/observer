@@ -28,6 +28,7 @@ type Asset struct {
 type AssetData struct {
 	ContentType string
 	FileName    string
+	FilePath    string
 	Data        []byte
 }
 

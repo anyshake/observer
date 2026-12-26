@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"time"
 	"unicode"
 	"unicode/utf8"
@@ -144,12 +145,13 @@ func (s *UpdaterServiceImpl) applyUpdate(ctx context.Context, latest *semver.Ver
 
 	progress(10)
 	progress(20)
-	release, _, err := s.upgradeHelper.FetchReleaseWithProgress(ctx, latest, UPDATE_FETCH_TIMEOUT, func(read, total int64) {
+	releasePath, _, err := s.upgradeHelper.FetchReleaseFileWithProgress(ctx, latest, UPDATE_FETCH_TIMEOUT, func(read, total int64) {
 		progress(20 + int(50*read/total))
 	})
 	if err != nil {
 		return fail(fmt.Errorf("release download or verification failed: %w", err))
 	}
+	defer os.Remove(releasePath)
 	progress(80)
 	s.mu.Lock()
 	err = ctx.Err()
@@ -161,7 +163,7 @@ func (s *UpdaterServiceImpl) applyUpdate(ctx context.Context, latest *semver.Ver
 		return fail(err)
 	}
 	progress(90)
-	if err := s.upgradeHelper.ApplyUpgrade(latest, release); err != nil {
+	if err := s.upgradeHelper.ApplyUpgradeFile(latest, releasePath); err != nil {
 		return fail(fmt.Errorf("failed to apply release: %w", err))
 	}
 	progress(100)

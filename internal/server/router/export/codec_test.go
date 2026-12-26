@@ -156,13 +156,16 @@ func TestSacEncoder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if filename != "2024.075.13.05.09.0123.SHAKE.AS.SHAKE.EHZ.D.sac" {
+	if filename != "2024.075.13.05.09.0123.SHAKE.AS.00.EHZ.D.sac" {
 		t.Fatalf("filename = %s", filename)
 	}
 	if _, err := sacEncoder(openSettings(t)).GetFileName(t.Context(), start, "EHZ"); err == nil {
 		t.Fatal("missing station code accepted")
 	}
 	if _, err := sacEncoder(openSettings(t, "station")).GetFileName(t.Context(), start, "EHZ"); err == nil {
+		t.Fatal("missing location code accepted")
+	}
+	if _, err := sacEncoder(openSettings(t, "station", "location")).GetFileName(t.Context(), start, "EHZ"); err == nil {
 		t.Fatal("missing network code accepted")
 	}
 	if _, err := sacEncoder(openSettings(t)).Encode(t.Context(), iterOf(records), "EHZ"); err == nil {

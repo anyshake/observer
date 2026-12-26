@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"strconv"
 	"time"
 
@@ -25,7 +26,19 @@ func (e *seismicDataEncoderTxtImpl) GetName() string {
 
 func (e *seismicDataEncoderTxtImpl) Encode(ctx context.Context, records seismicRecordIterator, channelCode string) ([]byte, error) {
 	var buffer bytes.Buffer
+	written, err := e.EncodeTo(ctx, records, channelCode, &buffer)
+	if err != nil {
+		return nil, err
+	}
+	if written == 0 {
+		return nil, nil
+	}
+	return buffer.Bytes(), nil
+}
+
+func (e *seismicDataEncoderTxtImpl) EncodeTo(ctx context.Context, records seismicRecordIterator, channelCode string, dst io.Writer) (int64, error) {
 	line := make([]byte, 0, 48)
+	var written int64
 	recordRange, err := forEachContinuousChannelRecord(records, channelCode, func(record model.SeisRecord, samples []int32) error {
 		sampleSpanMs := 1000.0 / float64(record.SampleRate)
 		for i, sample := range samples {
@@ -34,18 +47,22 @@ func (e *seismicDataEncoderTxtImpl) Encode(ctx context.Context, records seismicR
 			line = append(line, ' ')
 			line = strconv.AppendInt(line, int64(sample), 10)
 			line = append(line, '\n')
-			_, _ = buffer.Write(line)
+			n, writeErr := dst.Write(line)
+			written += int64(n)
+			if writeErr != nil {
+				return writeErr
+			}
 		}
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return written, err
 	}
 	if recordRange.Count == 0 {
-		return nil, nil
+		return 0, nil
 	}
 
-	return buffer.Bytes(), nil
+	return written, nil
 }
 
 func (e *seismicDataEncoderTxtImpl) GetFileName(ctx context.Context, startTime time.Time, channelCode string) (string, error) {

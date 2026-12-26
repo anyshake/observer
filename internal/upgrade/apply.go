@@ -4,7 +4,9 @@
 package upgrade
 
 import (
+	"bytes"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"time"
@@ -13,6 +15,19 @@ import (
 )
 
 func (u *Helper) ApplyUpgrade(version *semver.Version, release []byte) error {
+	return u.applyUpgradeFromReader(version, bytes.NewReader(release))
+}
+
+func (u *Helper) ApplyUpgradeFile(version *semver.Version, releasePath string) error {
+	src, err := os.Open(releasePath)
+	if err != nil {
+		return err
+	}
+	defer src.Close()
+	return u.applyUpgradeFromReader(version, src)
+}
+
+func (u *Helper) applyUpgradeFromReader(version *semver.Version, release io.Reader) error {
 	executableFilesMu.Lock()
 	defer executableFilesMu.Unlock()
 	u.mu.Lock()
@@ -45,7 +60,18 @@ func (u *Helper) ApplyUpgrade(version *semver.Version, release []byte) error {
 	if st != nil {
 		mode = st.Mode().Perm()
 	}
-	if err := os.WriteFile(tmp, release, mode); err != nil {
+
+	dst, err := os.OpenFile(tmp, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, mode)
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(dst, release); err != nil {
+		_ = dst.Close()
+		_ = os.Remove(tmp)
+		return err
+	}
+	if err := dst.Close(); err != nil {
+		_ = os.Remove(tmp)
 		return err
 	}
 

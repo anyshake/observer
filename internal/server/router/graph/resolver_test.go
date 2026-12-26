@@ -1079,9 +1079,6 @@ func (e *graphEnv) prepareHelicorderIn(t *testing.T, dir string) *helicorder.Hel
 	if err := e.handler.SettingsSet(t.Context(), helicorder.ID, "file_path", action.String, 0, dir); err != nil {
 		t.Fatal(err)
 	}
-	if err := e.handler.SettingsSet(t.Context(), helicorder.ID, "cache_storage", action.String, 0, helicorder.CACHE_STORAGE_DISABLED); err != nil {
-		t.Fatal(err)
-	}
 	svc := helicorder.New(t.Context(), e.hardware, e.handler, e.resolver.TimeSource)
 	if err := svc.Init(t.Context()); err != nil {
 		t.Fatal(err)
