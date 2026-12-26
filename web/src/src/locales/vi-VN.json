@@ -22,7 +22,8 @@
             "pgv_unit": "cm/s",
             "pgd_unit": "cm",
             "unavailable": "Không có dữ liệu chuyển động nền đất cho giây này",
-            "description": "Chuyển động nền cực đại mỗi giây"
+            "description": "Chuyển động nền cực đại mỗi giây",
+            "window_description": "Chuyển động nền cực đại trong {{seconds}} giây gần nhất"
         },
         "ThemeToggle": {
             "label": "Giao diện",
@@ -47,19 +48,73 @@
             "settings": {
                 "title": "Cài đặt phổ đồ",
                 "min_db": "dB tối thiểu",
-                "max_db": "dB tối đa"
+                "max_db": "dB tối đa",
+                "window_size": "Độ dài cửa sổ",
+                "window_size_placeholder": "Mẫu",
+                "window_size_hint": "Độ dài tùy chỉnh: {{min}} – {{max}} mẫu",
+                "apply": "Áp dụng",
+                "reset": "Đặt lại",
+                "freq_range": "Dải tần số",
+                "min_freq": "Thấp nhất (Hz)",
+                "max_freq": "Cao nhất (Hz)",
+                "freq_range_hint": "Dải: 0 – {{max}} Hz",
+                "freq_range_invalid": "Nhập 0 ≤ Thấp nhất < Cao nhất ≤ {{max}} Hz."
             }
         },
         "DequeSpectrogram": {
             "settings": {
                 "title": "Cài đặt phổ đồ",
                 "min_db": "dB tối thiểu",
-                "max_db": "dB tối đa"
+                "max_db": "dB tối đa",
+                "window_size": "Độ dài cửa sổ",
+                "window_size_placeholder": "Mẫu",
+                "window_size_hint": "Độ dài tùy chỉnh: {{min}} – {{max}} mẫu",
+                "apply": "Áp dụng",
+                "reset": "Đặt lại",
+                "freq_range": "Dải tần số",
+                "min_freq": "Thấp nhất (Hz)",
+                "max_freq": "Cao nhất (Hz)",
+                "freq_range_hint": "Dải: 0 – {{max}} Hz",
+                "freq_range_invalid": "Nhập 0 ≤ Thấp nhất < Cao nhất ≤ {{max}} Hz."
             }
         },
         "WorkspaceExportButton": {
             "export_button": "Xuất PNG",
             "export_failed": "Xuất hình ảnh thất bại: {{message}}"
+        },
+        "WaveformFilter": {
+            "title": "Bộ lọc dạng sóng",
+            "close": "Đóng",
+            "apply": "Áp dụng",
+            "reset": "Đặt lại",
+            "types": {
+                "none": "Tắt",
+                "bandpass": "Thông dải",
+                "highpass": "Thông cao",
+                "lowpass": "Thông thấp"
+            },
+            "presets": {
+                "title": "Cài sẵn",
+                "local": "Cục bộ (1–10 Hz)",
+                "regional": "Khu vực (0.5–5 Hz)",
+                "teleseismic": "Viễn chấn (0.05–0.5 Hz)",
+                "wideband": "Băng rộng (0.1–20 Hz)",
+                "remove_dc": "Khử trôi (HP 0.1 Hz)",
+                "lowpass_5hz": "Thông thấp 5 Hz"
+            },
+            "custom": {
+                "title": "Tùy chỉnh",
+                "nyquist": "Tối đa < {{value}} Hz",
+                "low_cutoff": "Thấp (Hz)",
+                "high_cutoff": "Cao (Hz)",
+                "cutoff": "Tần số cắt (Hz)",
+                "order": "Bậc"
+            },
+            "errors": {
+                "no_sample_rate": "Đang chờ tần số lấy mẫu hợp lệ.",
+                "invalid_bandpass": "Nhập 0 < Thấp < Cao < {{nyquist}} Hz.",
+                "invalid_cutoff": "Nhập tần số cắt trong khoảng 0 đến {{nyquist}} Hz."
+            }
         }
     },
     "views": {

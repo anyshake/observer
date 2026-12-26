@@ -5,9 +5,10 @@ import { formatGroundMotion, IGroundMotion } from './groundMotion';
 interface IGroundMotionValues {
     readonly motion?: IGroundMotion | null;
     readonly className?: string;
+    readonly description?: string;
 }
 
-export const GroundMotionValues = ({ motion, className }: IGroundMotionValues) => {
+export const GroundMotionValues = ({ motion, className, description }: IGroundMotionValues) => {
     const { t } = useTranslation();
     const items = [
         { key: 'pga', value: motion?.pga, unit: t('components.GroundMotion.pga_unit') },
@@ -17,7 +18,7 @@ export const GroundMotionValues = ({ motion, className }: IGroundMotionValues) =
     return (
         <dl
             className={`app-ground-motion ${className ?? ''}`}
-            title={t('components.GroundMotion.description')}
+            title={description ?? t('components.GroundMotion.description')}
         >
             {items.map(({ key, value, unit }) => (
                 <div key={key} className="app-ground-motion-item">

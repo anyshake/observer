@@ -5,17 +5,25 @@ import { useTranslation } from 'react-i18next';
 import type { ColorMapName, FFTExecutor } from 'spectrogram-js';
 import { Spectrogram as SpectrogramCore } from 'spectrogram-js';
 
+import {
+    getDefaultSpectrogramFreqRange,
+    resolveSpectrogramFreqRange
+} from '../../helpers/dsp/spectrogramConfig';
 import { getSpectrogramAxis } from '../../styles/spectrogramTheme';
 import { useThemeColors } from '../../styles/useThemeColors';
 import { DEFAULT_SPECTROGRAM_COLOR_MAP, SPECTROGRAM_COLOR_MAPS } from './spectrogramColorMaps';
+import { SpectrogramFreqRangeSection } from './SpectrogramFreqRangeSection';
+import { SpectrogramWindowSection } from './SpectrogramWindowSection';
 
 interface ISpectrogram {
     readonly sampleRate: number;
     readonly freqRange: [number, number];
+    readonly defaultFreqRange?: [number, number];
     readonly duration: number;
     readonly minDB: number;
     readonly maxDB: number;
     readonly windowSize: number;
+    readonly defaultWindowSize?: number;
     readonly overlap: number;
     readonly data: [number, number][];
     readonly gapThreshold?: number;
@@ -24,7 +32,13 @@ interface ISpectrogram {
     readonly renderFPS?: number;
     readonly paused?: boolean;
     readonly zoomStep?: number;
-    readonly onSpectrogramUpdate?: (minDB: number, maxDB: number, colorMap: ColorMapName) => void;
+    readonly onSpectrogramUpdate?: (
+        minDB: number,
+        maxDB: number,
+        colorMap: ColorMapName,
+        windowSize: number,
+        freqRange: [number, number]
+    ) => void;
 }
 
 export const Spectrogram = memo(
@@ -33,8 +47,10 @@ export const Spectrogram = memo(
         minDB,
         maxDB,
         freqRange,
+        defaultFreqRange,
         duration,
         windowSize,
+        defaultWindowSize,
         overlap,
         data,
         gapThreshold,
@@ -48,12 +64,22 @@ export const Spectrogram = memo(
         const { t } = useTranslation();
         const colors = useThemeColors();
         const axis = useMemo(() => getSpectrogramAxis(colors), [colors]);
+        const resolvedDefaultFreqRange = useMemo(
+            () => getDefaultSpectrogramFreqRange(sampleRate, defaultFreqRange ?? freqRange),
+            [sampleRate, defaultFreqRange, freqRange]
+        );
+        const effectiveFreqRange = useMemo(
+            () => resolveSpectrogramFreqRange(freqRange, sampleRate, defaultFreqRange ?? freqRange),
+            [freqRange, sampleRate, defaultFreqRange]
+        );
 
         const [showSettings, setShowSettings] = useState(false);
         const [minDBState, setMinDBState] = useState(minDB);
         const [maxDBState, setMaxDBState] = useState(maxDB);
         const [zoomDuration, setZoomDuration] = useState(duration);
         const [colormap, setColormap] = useState<ColorMapName>(colorMap);
+        const colormapRef = useRef<ColorMapName>(colorMap);
+        const pendingColorMapRef = useRef<ColorMapName | null>(null);
 
         const [initializedSpectrogram, setInitializedSpectrogram] =
             useState<SpectrogramCore | null>(null);
@@ -86,6 +112,21 @@ export const Spectrogram = memo(
         }, [fftExecutor, gapThreshold, maxDB, minDB, overlap, sampleRate, windowSize]);
 
         useEffect(() => {
+            setMinDBState(minDB);
+        }, [minDB]);
+
+        useEffect(() => {
+            setMaxDBState(maxDB);
+        }, [maxDB]);
+
+        useEffect(() => {
+            if (pendingColorMapRef.current !== null) {
+                if (colorMap === pendingColorMapRef.current) {
+                    pendingColorMapRef.current = null;
+                }
+                return;
+            }
+            colormapRef.current = colorMap;
             setColormap(colorMap);
         }, [colorMap]);
 
@@ -146,12 +187,19 @@ export const Spectrogram = memo(
                     width,
                     height,
                     timeRange: [start, end],
-                    freqRange,
+                    freqRange: effectiveFreqRange,
                     xAxis: axis,
                     yAxis: axis
                 });
             },
-            [axis, dataDuration, freqRange, initializedSpectrogram, timePercent, zoomDuration]
+            [
+                axis,
+                dataDuration,
+                effectiveFreqRange,
+                initializedSpectrogram,
+                timePercent,
+                zoomDuration
+            ]
         );
 
         useEffect(() => {
@@ -238,9 +286,15 @@ export const Spectrogram = memo(
                     minDb: value,
                     maxDb: Math.max(value, maxDBState)
                 });
-                onSpectrogramUpdate?.(value, Math.max(value, maxDBState), colormap);
+                onSpectrogramUpdate?.(
+                    value,
+                    Math.max(value, maxDBState),
+                    colormapRef.current,
+                    windowSize,
+                    effectiveFreqRange
+                );
             },
-            [colormap, maxDBState, onSpectrogramUpdate, spectrogramRef]
+            [effectiveFreqRange, maxDBState, onSpectrogramUpdate, spectrogramRef, windowSize]
         );
 
         const handlePreviewMaxDB = useCallback((value: number) => {
@@ -254,18 +308,52 @@ export const Spectrogram = memo(
                     minDb: Math.min(value, minDBState),
                     maxDb: value
                 });
-                onSpectrogramUpdate?.(Math.min(value, minDBState), value, colormap);
+                onSpectrogramUpdate?.(
+                    Math.min(value, minDBState),
+                    value,
+                    colormapRef.current,
+                    windowSize,
+                    effectiveFreqRange
+                );
             },
-            [colormap, minDBState, onSpectrogramUpdate, spectrogramRef]
+            [effectiveFreqRange, minDBState, onSpectrogramUpdate, spectrogramRef, windowSize]
         );
 
         const handleToggleColormap = useCallback(() => {
-            const currentIndex = SPECTROGRAM_COLOR_MAPS.indexOf(colormap);
+            const currentIndex = SPECTROGRAM_COLOR_MAPS.indexOf(colormapRef.current);
             const nextIndex = (currentIndex + 1) % SPECTROGRAM_COLOR_MAPS.length;
             const next = SPECTROGRAM_COLOR_MAPS[nextIndex];
+            colormapRef.current = next;
+            pendingColorMapRef.current = next;
             setColormap(next);
-            onSpectrogramUpdate?.(minDBState, maxDBState, next);
-        }, [colormap, maxDBState, minDBState, onSpectrogramUpdate]);
+            onSpectrogramUpdate?.(minDBState, maxDBState, next, windowSize, effectiveFreqRange);
+        }, [effectiveFreqRange, maxDBState, minDBState, onSpectrogramUpdate, windowSize]);
+
+        const handleApplyWindowSize = useCallback(
+            (nextWindowSize: number) => {
+                onSpectrogramUpdate?.(
+                    minDBState,
+                    maxDBState,
+                    colormapRef.current,
+                    nextWindowSize,
+                    effectiveFreqRange
+                );
+            },
+            [effectiveFreqRange, maxDBState, minDBState, onSpectrogramUpdate]
+        );
+
+        const handleApplyFreqRange = useCallback(
+            (nextFreqRange: [number, number]) => {
+                onSpectrogramUpdate?.(
+                    minDBState,
+                    maxDBState,
+                    colormapRef.current,
+                    windowSize,
+                    nextFreqRange
+                );
+            },
+            [maxDBState, minDBState, onSpectrogramUpdate, windowSize]
+        );
 
         const handleZoomIn = useCallback(() => {
             if (dataDuration) {
@@ -289,23 +377,32 @@ export const Spectrogram = memo(
             <div className="app-spectrogram">
                 <canvas className="app-block" ref={canvasRef} />
 
-                <div className="app-spectrogram-toolbar">
+                <div className="app-spectrogram-toolbar app-draggable-cancel">
                     <button
+                        type="button"
                         className="app-spectrogram-button"
                         onClick={() => setShowSettings((v) => !v)}
                     >
                         <Icon path={mdiCog} size={0.7} />
                     </button>
 
-                    <button className="app-spectrogram-mode" onClick={handleToggleColormap}>
+                    <button
+                        type="button"
+                        className="app-spectrogram-mode"
+                        onClick={handleToggleColormap}
+                    >
                         {colormap}
                     </button>
 
-                    <button className="app-spectrogram-button" onClick={handleZoomIn}>
+                    <button type="button" className="app-spectrogram-button" onClick={handleZoomIn}>
                         <Icon path={mdiMagnifyPlus} size={0.7} />
                     </button>
 
-                    <button className="app-spectrogram-button" onClick={handleZoomOut}>
+                    <button
+                        type="button"
+                        className="app-spectrogram-button"
+                        onClick={handleZoomOut}
+                    >
                         <Icon path={mdiMagnifyMinus} size={0.7} />
                     </button>
 
@@ -329,25 +426,30 @@ export const Spectrogram = memo(
 
                 {showSettings && (
                     <div
-                        className="app-spectrogram-settings-overlay"
+                        className="app-chart-settings-overlay app-draggable-cancel"
                         onClick={() => setShowSettings(false)}
+                        onMouseDown={(e) => e.stopPropagation()}
                     >
-                        <div className="app-spectrogram-settings-scroll">
+                        <div className="app-chart-settings-scroll">
                             <div
-                                className="app-spectrogram-settings"
+                                className="app-chart-settings"
                                 onClick={(e) => e.stopPropagation()}
                             >
-                                <div className="app-spectrogram-settings-title">
+                                <div className="app-chart-settings-title">
                                     <span>{t('components.Spectrogram.settings.title')}</span>
-                                    <button onClick={() => setShowSettings(false)}>
+                                    <button
+                                        type="button"
+                                        className="app-chart-settings-close"
+                                        onClick={() => setShowSettings(false)}
+                                    >
                                         <Icon path={mdiClose} size={0.6} />
                                     </button>
                                 </div>
 
                                 <>
-                                    <div className="app-spectrogram-setting-label">
+                                    <div className="app-chart-setting-label">
                                         <span>{t('components.Spectrogram.settings.min_db')}</span>
-                                        <span>{minDBState}</span>
+                                        <span className="tabular-nums">{minDBState}</span>
                                     </div>
                                     <input
                                         type="range"
@@ -379,9 +481,9 @@ export const Spectrogram = memo(
                                 </>
 
                                 <>
-                                    <div className="app-spectrogram-setting-label">
+                                    <div className="app-chart-setting-label">
                                         <span>{t('components.Spectrogram.settings.max_db')}</span>
-                                        <span>{maxDBState}</span>
+                                        <span className="tabular-nums">{maxDBState}</span>
                                     </div>
                                     <input
                                         type="range"
@@ -411,6 +513,20 @@ export const Spectrogram = memo(
                                         }}
                                     />
                                 </>
+
+                                <SpectrogramFreqRangeSection
+                                    freqRange={effectiveFreqRange}
+                                    defaultFreqRange={resolvedDefaultFreqRange}
+                                    sampleRate={sampleRate}
+                                    onApply={handleApplyFreqRange}
+                                />
+
+                                <SpectrogramWindowSection
+                                    windowSize={windowSize}
+                                    defaultWindowSize={defaultWindowSize ?? windowSize}
+                                    sampleRate={sampleRate}
+                                    onApply={handleApplyWindowSize}
+                                />
                             </div>
                         </div>
                     </div>

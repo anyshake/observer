@@ -1,7 +1,6 @@
 import { mdiChartLine, mdiGradientVertical } from '@mdi/js';
-import { memo, RefObject, useCallback } from 'react';
+import { memo, RefObject, useCallback, useMemo, useState } from 'react';
 import type { ColorMapName } from 'spectrogram-js';
-import { FFTExecutor } from 'spectrogram-js';
 
 import { ChartPanel } from '../../components/chart/ChartPanel';
 import { DequeChart, DequeChartHandle } from '../../components/chart/DequeChart';
@@ -10,9 +9,21 @@ import type { IGroundMotion, IGroundMotionRecord } from '../../components/chart/
 import { GroundMotionHover } from '../../components/chart/GroundMotionHover';
 import { GroundMotionValues } from '../../components/chart/GroundMotionValues';
 import { SpectrumSplit } from '../../components/chart/SpectrumSplit';
+import {
+    WaveformFilterOverlay,
+    WaveformFilterToolbar
+} from '../../components/chart/WaveformFilterControl';
 import { DraggableBox } from '../../components/ui/DraggableBox';
 import { RealTimeConstraints } from '../../config/constraints';
+import {
+    FFTExecutorPool,
+    getSpectrogramFftSize,
+    getSpectrogramOverlap,
+    normalizeSpectrogramWindowSize,
+    resolveSpectrogramFreqRange
+} from '../../helpers/dsp/spectrogramConfig';
 import { SpectrumExecutor } from '../../helpers/dsp/SpectrumExecutor';
+import type { WaveformFilterConfig } from '../../helpers/dsp/waveformFilter';
 import { LayoutConfig } from '../../stores/layout';
 
 interface IRealTimeChannel {
@@ -25,7 +36,7 @@ interface IRealTimeChannel {
     readonly fftMode: boolean;
     readonly retention: number;
     readonly sampleRate: number;
-    readonly fftExecutor: FFTExecutor;
+    readonly fftPool: FFTExecutorPool;
     readonly spectrumExecutor: SpectrumExecutor;
     readonly waveformRef?: RefObject<DequeChartHandle>;
     readonly spectrogramRef?: RefObject<DequeSpectrogramHandle>;
@@ -39,8 +50,11 @@ interface IRealTimeChannel {
         index: number,
         minDB: number,
         maxDB: number,
-        colorMap: ColorMapName
+        colorMap: ColorMapName,
+        windowSize: number,
+        freqRange: [number, number]
     ) => void;
+    readonly onFilter: (channel: string, index: number, filter: WaveformFilterConfig) => void;
 }
 
 export const RealtimeChannel = memo(function RealtimeChannel({
@@ -53,7 +67,7 @@ export const RealtimeChannel = memo(function RealtimeChannel({
     fftMode,
     retention,
     sampleRate,
-    fftExecutor,
+    fftPool,
     spectrumExecutor,
     waveformRef,
     spectrogramRef,
@@ -62,8 +76,11 @@ export const RealtimeChannel = memo(function RealtimeChannel({
     onActive,
     onDragStop,
     onResizeStop,
-    onSpectrogram
+    onSpectrogram,
+    onFilter
 }: IRealTimeChannel) {
+    const [showFilter, setShowFilter] = useState(false);
+
     const handleDragStart = useCallback(() => onActive(channel), [channel, onActive]);
     const handleDragStop = useCallback(
         (x: number, y: number) => onDragStop(channelId, index, x, y),
@@ -74,14 +91,42 @@ export const RealtimeChannel = memo(function RealtimeChannel({
         [channelId, index, onResizeStop]
     );
     const handleSpectrogram = useCallback(
-        (minDB: number, maxDB: number, colorMap: ColorMapName) =>
-            onSpectrogram(channelId, index, minDB, maxDB, colorMap),
+        (
+            minDB: number,
+            maxDB: number,
+            colorMap: ColorMapName,
+            windowSize: number,
+            freqRange: [number, number]
+        ) => onSpectrogram(channelId, index, minDB, maxDB, colorMap, windowSize, freqRange),
         [channelId, index, onSpectrogram]
+    );
+    const handleFilter = useCallback(
+        (filter: WaveformFilterConfig) => onFilter(channelId, index, filter),
+        [channelId, index, onFilter]
     );
 
     const getRecords = useCallback(
         () => getGroundMotionRecords(channel),
         [channel, getGroundMotionRecords]
+    );
+
+    const spectrogramWindowSize = normalizeSpectrogramWindowSize(
+        layout.spectrogram.windowSize,
+        RealTimeConstraints.windowSize
+    );
+    const spectrogramOverlap = getSpectrogramOverlap(spectrogramWindowSize);
+    const spectrogramFreqRange = useMemo(
+        () =>
+            resolveSpectrogramFreqRange(
+                layout.spectrogram.freqRange,
+                sampleRate,
+                RealTimeConstraints.freqRange
+            ),
+        [layout.spectrogram.freqRange, sampleRate]
+    );
+    const spectrogramFFTExecutor = useMemo(
+        () => fftPool.get(getSpectrogramFftSize(spectrogramWindowSize)),
+        [fftPool, spectrogramWindowSize]
     );
 
     return (
@@ -98,7 +143,19 @@ export const RealtimeChannel = memo(function RealtimeChannel({
                 icon={waveformMode ? mdiChartLine : mdiGradientVertical}
                 extra={<GroundMotionValues motion={groundMotion} />}
             >
-                <div className={waveformMode ? 'app-chart-visible' : 'app-hidden'}>
+                <div className={waveformMode ? 'app-chart-frame' : 'app-hidden'}>
+                    <WaveformFilterToolbar
+                        filter={layout.filter}
+                        onToggle={() => setShowFilter((prev) => !prev)}
+                    />
+                    {showFilter && (
+                        <WaveformFilterOverlay
+                            filter={layout.filter}
+                            sampleRate={sampleRate}
+                            onChange={handleFilter}
+                            onClose={() => setShowFilter(false)}
+                        />
+                    )}
                     <SpectrumSplit
                         enabled={fftMode && waveformMode}
                         sampleRate={sampleRate}
@@ -111,6 +168,8 @@ export const RealtimeChannel = memo(function RealtimeChannel({
                                         minSpanValue={RealTimeConstraints.minSpanValue}
                                         ref={waveformRef}
                                         maxDuration={retention}
+                                        sampleRate={sampleRate}
+                                        filter={layout.filter}
                                         height="100%"
                                         lineWidth={1}
                                         yPosition="right"
@@ -129,16 +188,18 @@ export const RealtimeChannel = memo(function RealtimeChannel({
                 <div className={waveformMode ? 'app-hidden' : 'app-chart-visible'}>
                     <DequeSpectrogram
                         duration={retention}
-                        overlap={RealTimeConstraints.overlap}
+                        overlap={spectrogramOverlap}
                         gapThreshold={RealTimeConstraints.gapThreshold}
                         continuityTolerance={RealTimeConstraints.continuityTolerance}
-                        freqRange={RealTimeConstraints.freqRange}
-                        windowSize={RealTimeConstraints.windowSize}
+                        freqRange={spectrogramFreqRange}
+                        defaultFreqRange={RealTimeConstraints.freqRange}
+                        windowSize={spectrogramWindowSize}
+                        defaultWindowSize={RealTimeConstraints.windowSize}
                         maxDB={layout.spectrogram.maxDB}
                         minDB={layout.spectrogram.minDB}
                         colorMap={layout.spectrogram.colorMap}
                         ref={spectrogramRef}
-                        fftExecutor={fftExecutor}
+                        fftExecutor={spectrogramFFTExecutor}
                         sampleRate={sampleRate}
                         paused={waveformMode}
                         onSpectrogramUpdate={handleSpectrogram}

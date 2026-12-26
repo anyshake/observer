@@ -22,7 +22,8 @@
             "pgv_unit": "cm/s",
             "pgd_unit": "cm",
             "unavailable": "داده‌ای از حرکت زمین برای این ثانیه موجود نیست",
-            "description": "اوج حرکت زمین در هر ثانیه"
+            "description": "اوج حرکت زمین در هر ثانیه",
+            "window_description": "اوج حرکت زمین در {{seconds}} ثانیه اخیر"
         },
         "ThemeToggle": {
             "label": "ظاهر",
@@ -47,19 +48,73 @@
             "settings": {
                 "title": "تنظیمات طیف‌نگاره",
                 "min_db": "کمینهٔ dB",
-                "max_db": "بیشینهٔ dB"
+                "max_db": "بیشینهٔ dB",
+                "window_size": "طول پنجره",
+                "window_size_placeholder": "نمونه",
+                "window_size_hint": "طول سفارشی: {{min}} – {{max}} نمونه",
+                "apply": "اعمال",
+                "reset": "بازنشانی",
+                "freq_range": "بازه فرکانس",
+                "min_freq": "حداقل (Hz)",
+                "max_freq": "حداکثر (Hz)",
+                "freq_range_hint": "بازه: 0 – {{max}} Hz",
+                "freq_range_invalid": "مقدار 0 ≤ حداقل < حداکثر ≤ {{max}} Hz وارد کنید."
             }
         },
         "DequeSpectrogram": {
             "settings": {
                 "title": "تنظیمات طیف‌نگاره",
                 "min_db": "کمینهٔ dB",
-                "max_db": "بیشینهٔ dB"
+                "max_db": "بیشینهٔ dB",
+                "window_size": "طول پنجره",
+                "window_size_placeholder": "نمونه",
+                "window_size_hint": "طول سفارشی: {{min}} – {{max}} نمونه",
+                "apply": "اعمال",
+                "reset": "بازنشانی",
+                "freq_range": "بازه فرکانس",
+                "min_freq": "حداقل (Hz)",
+                "max_freq": "حداکثر (Hz)",
+                "freq_range_hint": "بازه: 0 – {{max}} Hz",
+                "freq_range_invalid": "مقدار 0 ≤ حداقل < حداکثر ≤ {{max}} Hz وارد کنید."
             }
         },
         "WorkspaceExportButton": {
             "export_button": "خروجی PNG",
             "export_failed": "خروجی گرفتن از تصویر ناموفق بود: {{message}}"
+        },
+        "WaveformFilter": {
+            "title": "فیلتر شکل موج",
+            "close": "بستن",
+            "apply": "اعمال",
+            "reset": "بازنشانی",
+            "types": {
+                "none": "خاموش",
+                "bandpass": "میان‌گذر",
+                "highpass": "بالاگذر",
+                "lowpass": "پایین‌گذر"
+            },
+            "presets": {
+                "title": "پیش‌تنظیم‌ها",
+                "local": "محلی (1–10 Hz)",
+                "regional": "منطقه‌ای (0.5–5 Hz)",
+                "teleseismic": "دورلرزه‌ای (0.05–0.5 Hz)",
+                "wideband": "پهن‌باند (0.1–20 Hz)",
+                "remove_dc": "حذف رانش (HP 0.1 Hz)",
+                "lowpass_5hz": "پایین‌گذر 5 Hz"
+            },
+            "custom": {
+                "title": "سفارشی",
+                "nyquist": "حداکثر < {{value}} Hz",
+                "low_cutoff": "پایین (Hz)",
+                "high_cutoff": "بالا (Hz)",
+                "cutoff": "قطع (Hz)",
+                "order": "مرتبه"
+            },
+            "errors": {
+                "no_sample_rate": "در انتظار نرخ نمونه‌برداری معتبر.",
+                "invalid_bandpass": "مقدار 0 < پایین < بالا < {{nyquist}} Hz وارد کنید.",
+                "invalid_cutoff": "فرکانس قطع بین 0 تا {{nyquist}} Hz وارد کنید."
+            }
         }
     },
     "views": {

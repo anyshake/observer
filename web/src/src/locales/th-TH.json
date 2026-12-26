@@ -22,7 +22,8 @@
             "pgv_unit": "cm/s",
             "pgd_unit": "cm",
             "unavailable": "ไม่มีข้อมูลการเคลื่อนที่ของพื้นดินสำหรับวินาทีนี้",
-            "description": "การเคลื่อนที่สูงสุดของพื้นดินต่อวินาที"
+            "description": "การเคลื่อนที่สูงสุดของพื้นดินต่อวินาที",
+            "window_description": "การเคลื่อนที่สูงสุดของพื้นดินในช่วง {{seconds}} วินาทีที่ผ่านมา"
         },
         "ThemeToggle": {
             "label": "ธีม",
@@ -47,19 +48,73 @@
             "settings": {
                 "title": "การตั้งค่าสเปกโตรแกรม",
                 "min_db": "dB ต่ำสุด",
-                "max_db": "dB สูงสุด"
+                "max_db": "dB สูงสุด",
+                "window_size": "ความยาวหน้าต่าง",
+                "window_size_placeholder": "จำนวนตัวอย่าง",
+                "window_size_hint": "กำหนดเอง: {{min}} – {{max}} ตัวอย่าง",
+                "apply": "นำไปใช้",
+                "reset": "รีเซ็ต",
+                "freq_range": "ช่วงความถี่",
+                "min_freq": "ต่ำสุด (Hz)",
+                "max_freq": "สูงสุด (Hz)",
+                "freq_range_hint": "ช่วง: 0 – {{max}} Hz",
+                "freq_range_invalid": "กรอก 0 ≤ ต่ำสุด < สูงสุด ≤ {{max}} Hz"
             }
         },
         "DequeSpectrogram": {
             "settings": {
                 "title": "การตั้งค่าสเปกโตรแกรม",
                 "min_db": "dB ต่ำสุด",
-                "max_db": "dB สูงสุด"
+                "max_db": "dB สูงสุด",
+                "window_size": "ความยาวหน้าต่าง",
+                "window_size_placeholder": "จำนวนตัวอย่าง",
+                "window_size_hint": "กำหนดเอง: {{min}} – {{max}} ตัวอย่าง",
+                "apply": "นำไปใช้",
+                "reset": "รีเซ็ต",
+                "freq_range": "ช่วงความถี่",
+                "min_freq": "ต่ำสุด (Hz)",
+                "max_freq": "สูงสุด (Hz)",
+                "freq_range_hint": "ช่วง: 0 – {{max}} Hz",
+                "freq_range_invalid": "กรอก 0 ≤ ต่ำสุด < สูงสุด ≤ {{max}} Hz"
             }
         },
         "WorkspaceExportButton": {
             "export_button": "ส่งออก PNG",
             "export_failed": "ส่งออกรูปภาพไม่สำเร็จ: {{message}}"
+        },
+        "WaveformFilter": {
+            "title": "ตัวกรองรูปคลื่น",
+            "close": "ปิด",
+            "apply": "นำไปใช้",
+            "reset": "รีเซ็ต",
+            "types": {
+                "none": "ปิด",
+                "bandpass": "แบนด์พาส",
+                "highpass": "ไฮพาส",
+                "lowpass": "โลว์พาส"
+            },
+            "presets": {
+                "title": "ค่าที่ตั้งไว้",
+                "local": "ใกล้ (1–10 Hz)",
+                "regional": "ภูมิภาค (0.5–5 Hz)",
+                "teleseismic": "ไกล (0.05–0.5 Hz)",
+                "wideband": "แถบกว้าง (0.1–20 Hz)",
+                "remove_dc": "ลดดริฟต์ (HP 0.1 Hz)",
+                "lowpass_5hz": "โลว์พาส 5 Hz"
+            },
+            "custom": {
+                "title": "กำหนดเอง",
+                "nyquist": "สูงสุด < {{value}} Hz",
+                "low_cutoff": "ต่ำ (Hz)",
+                "high_cutoff": "สูง (Hz)",
+                "cutoff": "ความถี่ตัด (Hz)",
+                "order": "อันดับ"
+            },
+            "errors": {
+                "no_sample_rate": "กำลังรออัตราสุ่มที่ถูกต้อง",
+                "invalid_bandpass": "กรอก 0 < ต่ำ < สูง < {{nyquist}} Hz",
+                "invalid_cutoff": "กรอกความถี่ตัดระหว่าง 0 ถึง {{nyquist}} Hz"
+            }
         }
     },
     "views": {

@@ -22,7 +22,8 @@
             "pgv_unit": "cm/s",
             "pgd_unit": "cm",
             "unavailable": "이 초의 지반 운동 데이터가 없습니다",
-            "description": "초당 최대 지반 운동"
+            "description": "초당 최대 지반 운동",
+            "window_description": "최근 {{seconds}}초간 최대 지반 운동"
         },
         "ThemeToggle": {
             "label": "테마",
@@ -47,19 +48,73 @@
             "settings": {
                 "title": "스펙트로그램 설정",
                 "min_db": "최소 dB",
-                "max_db": "최대 dB"
+                "max_db": "최대 dB",
+                "window_size": "윈도우 길이",
+                "window_size_placeholder": "샘플 수",
+                "window_size_hint": "사용자 지정 길이: {{min}} – {{max}} 샘플",
+                "apply": "적용",
+                "reset": "재설정",
+                "freq_range": "주파수 범위",
+                "min_freq": "최소 (Hz)",
+                "max_freq": "최대 (Hz)",
+                "freq_range_hint": "범위: 0 – {{max}} Hz",
+                "freq_range_invalid": "0 ≤ 최소 < 최대 ≤ {{max}} Hz 값을 입력하세요."
             }
         },
         "DequeSpectrogram": {
             "settings": {
                 "title": "스펙트로그램 설정",
                 "min_db": "최소 dB",
-                "max_db": "최대 dB"
+                "max_db": "최대 dB",
+                "window_size": "윈도우 길이",
+                "window_size_placeholder": "샘플 수",
+                "window_size_hint": "사용자 지정 길이: {{min}} – {{max}} 샘플",
+                "apply": "적용",
+                "reset": "재설정",
+                "freq_range": "주파수 범위",
+                "min_freq": "최소 (Hz)",
+                "max_freq": "최대 (Hz)",
+                "freq_range_hint": "범위: 0 – {{max}} Hz",
+                "freq_range_invalid": "0 ≤ 최소 < 최대 ≤ {{max}} Hz 값을 입력하세요."
             }
         },
         "WorkspaceExportButton": {
             "export_button": "PNG 내보내기",
             "export_failed": "이미지를 내보내지 못했습니다: {{message}}"
+        },
+        "WaveformFilter": {
+            "title": "파형 필터",
+            "close": "닫기",
+            "apply": "적용",
+            "reset": "재설정",
+            "types": {
+                "none": "끄기",
+                "bandpass": "대역 통과",
+                "highpass": "고역 통과",
+                "lowpass": "저역 통과"
+            },
+            "presets": {
+                "title": "프리셋",
+                "local": "근거리 (1–10 Hz)",
+                "regional": "지역 (0.5–5 Hz)",
+                "teleseismic": "원거리 (0.05–0.5 Hz)",
+                "wideband": "광대역 (0.1–20 Hz)",
+                "remove_dc": "드리프트 제거 (HP 0.1 Hz)",
+                "lowpass_5hz": "저역 통과 5 Hz"
+            },
+            "custom": {
+                "title": "사용자 지정",
+                "nyquist": "최대 < {{value}} Hz",
+                "low_cutoff": "하한 (Hz)",
+                "high_cutoff": "상한 (Hz)",
+                "cutoff": "차단 주파수 (Hz)",
+                "order": "차수"
+            },
+            "errors": {
+                "no_sample_rate": "유효한 샘플링 속도를 기다리는 중입니다.",
+                "invalid_bandpass": "0 < 하한 < 상한 < {{nyquist}} Hz 값을 입력하세요.",
+                "invalid_cutoff": "0에서 {{nyquist}} Hz 사이의 값을 입력하세요."
+            }
         }
     },
     "views": {

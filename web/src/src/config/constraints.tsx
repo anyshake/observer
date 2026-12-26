@@ -186,6 +186,8 @@ export const RealTimeConstraints = {
     maxHeight: 600,
     // waveform default options
     minSpanValue: 100,
+    // Rolling window (ms) for peak PGA/PGV/PGD shown in the channel header
+    groundMotionWindow: 10000,
     // spectrogram default options
     gapThreshold: 2000,
     // Max timestamp jitter (ms) between packets before the stream counts as broken

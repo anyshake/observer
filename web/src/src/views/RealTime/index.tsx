@@ -13,7 +13,6 @@ import Icon from '@mdi/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { FFTExecutor } from 'spectrogram-js';
 
 import { ResizableWorkspace } from '../../components/ui/ResizableWorkspace';
 import { WorkspaceExportButton } from '../../components/ui/WorkspaceExportButton';
@@ -22,6 +21,7 @@ import { RealTimeConstraints } from '../../config/constraints';
 import { routerConfig } from '../../config/router';
 import { useGetRealtimeStationQuery } from '../../graphql';
 import { getStationIdentity } from '../../helpers/app/getStationIdentity';
+import { FFTExecutorPool } from '../../helpers/dsp/spectrogramConfig';
 import { SpectrumExecutor } from '../../helpers/dsp/SpectrumExecutor';
 import { getTimeString } from '../../helpers/utils/getTimeString';
 import { useRetentionStore } from '../../stores/retention';
@@ -60,19 +60,20 @@ const RealTime = () => {
         handleResetLayout,
         handleDragStop,
         handleResizeStop,
-        handleSpectrogramUpdate
+        handleSpectrogramUpdate,
+        handleFilterUpdate
     } = useRealtimeLayout(activeChannels);
     const { recordingState, recordList, handleToggleRecording, handleRemoveRecord } =
         useRecording(updatedAtRef);
     const [displayMode, setDisplayMode] = useState<'waveform' | 'spectrogram'>('waveform');
     useEffect(() => {
-        // Make sure sample rate supports spectrogram display
-        if (sampleRate < RealTimeConstraints.freqRange[1] * 2) {
+        if (sampleRate <= 0) {
             setDisplayMode('waveform');
         }
     }, [sampleRate]);
 
-    const sharedFFTExecutor = useMemo(() => new FFTExecutor(RealTimeConstraints.fftSize), []);
+    const sharedFFTPool = useMemo(() => new FFTExecutorPool(), []);
+    useEffect(() => () => sharedFFTPool.dispose(), [sharedFFTPool]);
     const sharedSpectrumExecutor = useMemo(() => new SpectrumExecutor(), []);
     useEffect(() => () => sharedSpectrumExecutor.dispose(), [sharedSpectrumExecutor]);
     const fftMode = Boolean(fftModes[RealTimeConstraints.id]);
@@ -151,7 +152,7 @@ const RealTime = () => {
                             : t('views.RealTime.fft_analysis.show_button')}
                     </span>
                 </button>
-                {sampleRate >= RealTimeConstraints.freqRange[1] * 2 && (
+                {sampleRate > 0 && (
                     <button
                         className="btn btn-sm app-button-toolbar"
                         onClick={handleToggleDisplayMode}
@@ -244,7 +245,7 @@ const RealTime = () => {
                                 fftMode={fftMode}
                                 retention={retention}
                                 sampleRate={sampleRate}
-                                fftExecutor={sharedFFTExecutor}
+                                fftPool={sharedFFTPool}
                                 spectrumExecutor={sharedSpectrumExecutor}
                                 waveformRef={waveformRefs.current[channel]}
                                 spectrogramRef={spectrogramRefs.current[channel]}
@@ -254,6 +255,7 @@ const RealTime = () => {
                                 onDragStop={handleDragStop}
                                 onResizeStop={handleResizeStop}
                                 onSpectrogram={handleSpectrogramUpdate}
+                                onFilter={handleFilterUpdate}
                             />
                         );
                     })}

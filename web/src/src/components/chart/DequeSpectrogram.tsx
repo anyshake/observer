@@ -14,10 +14,16 @@ import { useTranslation } from 'react-i18next';
 import type { ColorMapName, FFTExecutor } from 'spectrogram-js';
 import { Spectrogram as SpectrogramCore } from 'spectrogram-js';
 
+import {
+    getDefaultSpectrogramFreqRange,
+    resolveSpectrogramFreqRange
+} from '../../helpers/dsp/spectrogramConfig';
 import TimeSeriesBuffer from '../../helpers/storage/TimeSeriesBuffer';
 import { getSpectrogramAxis } from '../../styles/spectrogramTheme';
 import { useThemeColors } from '../../styles/useThemeColors';
 import { DEFAULT_SPECTROGRAM_COLOR_MAP, SPECTROGRAM_COLOR_MAPS } from './spectrogramColorMaps';
+import { SpectrogramFreqRangeSection } from './SpectrogramFreqRangeSection';
+import { SpectrogramWindowSection } from './SpectrogramWindowSection';
 
 export interface DequeSpectrogramHandle {
     addData(values: number[], recordTime: number, currentTime: number, sampleRate: number): void;
@@ -27,9 +33,11 @@ interface ISpectrogramDeque {
     readonly sampleRate: number;
     readonly duration: number;
     readonly freqRange: [number, number];
+    readonly defaultFreqRange?: [number, number];
     readonly minDB: number;
     readonly maxDB: number;
     readonly windowSize: number;
+    readonly defaultWindowSize?: number;
     readonly overlap: number;
     readonly gapThreshold?: number;
     // When set, only the newest gap-free run of samples is drawn (ms of allowed jitter)
@@ -38,7 +46,13 @@ interface ISpectrogramDeque {
     readonly fftExecutor?: FFTExecutor;
     readonly renderFPS?: number;
     readonly paused?: boolean;
-    readonly onSpectrogramUpdate?: (minDB: number, maxDB: number, colorMap: ColorMapName) => void;
+    readonly onSpectrogramUpdate?: (
+        minDB: number,
+        maxDB: number,
+        colorMap: ColorMapName,
+        windowSize: number,
+        freqRange: [number, number]
+    ) => void;
 }
 
 export const DequeSpectrogram = memo(
@@ -50,7 +64,9 @@ export const DequeSpectrogram = memo(
                 minDB,
                 maxDB,
                 freqRange,
+                defaultFreqRange,
                 windowSize,
+                defaultWindowSize,
                 overlap,
                 gapThreshold,
                 continuityTolerance,
@@ -65,11 +81,26 @@ export const DequeSpectrogram = memo(
             const { t } = useTranslation();
             const colors = useThemeColors();
             const axis = useMemo(() => getSpectrogramAxis(colors), [colors]);
+            const resolvedDefaultFreqRange = useMemo(
+                () => getDefaultSpectrogramFreqRange(sampleRate, defaultFreqRange ?? freqRange),
+                [sampleRate, defaultFreqRange, freqRange]
+            );
+            const effectiveFreqRange = useMemo(
+                () =>
+                    resolveSpectrogramFreqRange(
+                        freqRange,
+                        sampleRate,
+                        defaultFreqRange ?? freqRange
+                    ),
+                [freqRange, sampleRate, defaultFreqRange]
+            );
 
             const [showSettings, setShowSettings] = useState(false);
             const [minDBState, setMinDBState] = useState(minDB);
             const [maxDBState, setMaxDBState] = useState(maxDB);
             const [colormap, setColormap] = useState<ColorMapName>(colorMap);
+            const colormapRef = useRef<ColorMapName>(colorMap);
+            const pendingColorMapRef = useRef<ColorMapName | null>(null);
 
             const bufferRef = useRef<TimeSeriesBuffer>(new TimeSeriesBuffer(duration));
             const needsUpdateRef = useRef(true);
@@ -107,6 +138,21 @@ export const DequeSpectrogram = memo(
             }, [fftExecutor, gapThreshold, maxDB, minDB, overlap, sampleRate, windowSize]);
 
             useEffect(() => {
+                setMinDBState(minDB);
+            }, [minDB]);
+
+            useEffect(() => {
+                setMaxDBState(maxDB);
+            }, [maxDB]);
+
+            useEffect(() => {
+                if (pendingColorMapRef.current !== null) {
+                    if (colorMap === pendingColorMapRef.current) {
+                        pendingColorMapRef.current = null;
+                    }
+                    return;
+                }
+                colormapRef.current = colorMap;
                 setColormap(colorMap);
             }, [colorMap]);
 
@@ -168,11 +214,11 @@ export const DequeSpectrogram = memo(
                     canvas,
                     width,
                     height,
-                    freqRange,
+                    freqRange: effectiveFreqRange,
                     xAxis: axis,
                     yAxis: axis
                 });
-            }, [axis, freqRange, initializedSpectrogram]);
+            }, [axis, effectiveFreqRange, initializedSpectrogram]);
 
             useEffect(() => {
                 drawSpectrogram();
@@ -287,9 +333,15 @@ export const DequeSpectrogram = memo(
                         minDb: value,
                         maxDb: Math.max(value, maxDBState)
                     });
-                    onSpectrogramUpdate?.(value, Math.max(value, maxDBState), colormap);
+                    onSpectrogramUpdate?.(
+                        value,
+                        Math.max(value, maxDBState),
+                        colormapRef.current,
+                        windowSize,
+                        effectiveFreqRange
+                    );
                 },
-                [colormap, maxDBState, onSpectrogramUpdate, spectrogramRef]
+                [effectiveFreqRange, maxDBState, onSpectrogramUpdate, spectrogramRef, windowSize]
             );
 
             const handlePreviewMaxDB = useCallback((value: number) => {
@@ -303,61 +355,105 @@ export const DequeSpectrogram = memo(
                         minDb: Math.min(value, minDBState),
                         maxDb: value
                     });
-                    onSpectrogramUpdate?.(Math.min(value, minDBState), value, colormap);
+                    onSpectrogramUpdate?.(
+                        Math.min(value, minDBState),
+                        value,
+                        colormapRef.current,
+                        windowSize,
+                        effectiveFreqRange
+                    );
                 },
-                [colormap, minDBState, onSpectrogramUpdate, spectrogramRef]
+                [effectiveFreqRange, minDBState, onSpectrogramUpdate, spectrogramRef, windowSize]
             );
 
             const handleToggleColormap = useCallback(() => {
-                const currentIndex = SPECTROGRAM_COLOR_MAPS.indexOf(colormap);
+                const currentIndex = SPECTROGRAM_COLOR_MAPS.indexOf(colormapRef.current);
                 const nextIndex = (currentIndex + 1) % SPECTROGRAM_COLOR_MAPS.length;
                 const next = SPECTROGRAM_COLOR_MAPS[nextIndex];
+                colormapRef.current = next;
+                pendingColorMapRef.current = next;
                 setColormap(next);
-                onSpectrogramUpdate?.(minDBState, maxDBState, next);
-            }, [colormap, maxDBState, minDBState, onSpectrogramUpdate]);
+                onSpectrogramUpdate?.(minDBState, maxDBState, next, windowSize, effectiveFreqRange);
+            }, [effectiveFreqRange, maxDBState, minDBState, onSpectrogramUpdate, windowSize]);
+
+            const handleApplyWindowSize = useCallback(
+                (nextWindowSize: number) => {
+                    onSpectrogramUpdate?.(
+                        minDBState,
+                        maxDBState,
+                        colormapRef.current,
+                        nextWindowSize,
+                        effectiveFreqRange
+                    );
+                },
+                [effectiveFreqRange, maxDBState, minDBState, onSpectrogramUpdate]
+            );
+
+            const handleApplyFreqRange = useCallback(
+                (nextFreqRange: [number, number]) => {
+                    onSpectrogramUpdate?.(
+                        minDBState,
+                        maxDBState,
+                        colormapRef.current,
+                        windowSize,
+                        nextFreqRange
+                    );
+                },
+                [maxDBState, minDBState, onSpectrogramUpdate, windowSize]
+            );
 
             return (
                 <div className="app-chart-frame">
                     <canvas ref={canvasRef} className="app-chart-visible" />
 
-                    <div className="app-spectrogram-toolbar-live">
+                    <div className="app-spectrogram-toolbar-live app-draggable-cancel">
                         <button
+                            type="button"
                             className="app-spectrogram-button"
                             onClick={() => setShowSettings((v) => !v)}
                         >
                             <Icon path={mdiCog} size={0.7} />
                         </button>
 
-                        <button className="app-spectrogram-mode" onClick={handleToggleColormap}>
+                        <button
+                            type="button"
+                            className="app-spectrogram-mode"
+                            onClick={handleToggleColormap}
+                        >
                             {colormap}
                         </button>
                     </div>
 
                     {showSettings && (
                         <div
-                            className="app-spectrogram-settings-overlay"
+                            className="app-chart-settings-overlay app-draggable-cancel"
                             onClick={() => setShowSettings(false)}
+                            onMouseDown={(e) => e.stopPropagation()}
                         >
-                            <div className="app-spectrogram-settings-scroll">
+                            <div className="app-chart-settings-scroll">
                                 <div
-                                    className="app-spectrogram-settings"
+                                    className="app-chart-settings"
                                     onClick={(e) => e.stopPropagation()}
                                 >
-                                    <div className="app-spectrogram-settings-title">
+                                    <div className="app-chart-settings-title">
                                         <span>
                                             {t('components.DequeSpectrogram.settings.title')}
                                         </span>
-                                        <button onClick={() => setShowSettings(false)}>
+                                        <button
+                                            type="button"
+                                            className="app-chart-settings-close"
+                                            onClick={() => setShowSettings(false)}
+                                        >
                                             <Icon path={mdiClose} size={0.6} />
                                         </button>
                                     </div>
 
                                     <>
-                                        <div className="app-spectrogram-setting-label">
+                                        <div className="app-chart-setting-label">
                                             <span>
                                                 {t('components.DequeSpectrogram.settings.min_db')}
                                             </span>
-                                            <span>{minDBState}</span>
+                                            <span className="tabular-nums">{minDBState}</span>
                                         </div>
                                         <input
                                             type="range"
@@ -389,11 +485,11 @@ export const DequeSpectrogram = memo(
                                     </>
 
                                     <>
-                                        <div className="app-spectrogram-setting-label">
+                                        <div className="app-chart-setting-label">
                                             <span>
                                                 {t('components.DequeSpectrogram.settings.max_db')}
                                             </span>
-                                            <span>{maxDBState}</span>
+                                            <span className="tabular-nums">{maxDBState}</span>
                                         </div>
                                         <input
                                             type="range"
@@ -423,6 +519,20 @@ export const DequeSpectrogram = memo(
                                             }}
                                         />
                                     </>
+
+                                    <SpectrogramFreqRangeSection
+                                        freqRange={effectiveFreqRange}
+                                        defaultFreqRange={resolvedDefaultFreqRange}
+                                        sampleRate={sampleRate}
+                                        onApply={handleApplyFreqRange}
+                                    />
+
+                                    <SpectrogramWindowSection
+                                        windowSize={windowSize}
+                                        defaultWindowSize={defaultWindowSize ?? windowSize}
+                                        sampleRate={sampleRate}
+                                        onApply={handleApplyWindowSize}
+                                    />
                                 </div>
                             </div>
                         </div>

@@ -2,6 +2,7 @@ import type { ColorMapName } from 'spectrogram-js';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
+import type { WaveformFilterConfig } from '../helpers/dsp/waveformFilter';
 import { getLocalStorage } from '../helpers/storage/getLocalStorage';
 import { setLocalStorage } from '../helpers/storage/setLocalStorage';
 
@@ -10,7 +11,14 @@ const layoutStoreKey = 'layout-store';
 export type LayoutConfig = {
     readonly position: { x: number; y: number };
     readonly size: { width: number; height: number };
-    readonly spectrogram: { maxDB: number; minDB: number; colorMap?: ColorMapName };
+    readonly spectrogram: {
+        maxDB: number;
+        minDB: number;
+        colorMap?: ColorMapName;
+        windowSize?: number;
+        freqRange?: [number, number];
+    };
+    readonly filter?: WaveformFilterConfig;
 };
 
 interface ILayout {

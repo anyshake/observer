@@ -13,7 +13,7 @@ import { sha512 } from '@noble/hashes/sha2.js';
 import { Buffer } from 'buffer';
 import { Field, Form, Formik } from 'formik';
 import { md, pki, util } from 'node-forge';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import loginBackground from '/login_bg.webp?url';
@@ -65,8 +65,10 @@ export const Login = ({ currentLocale, locales, onSwitchLocale }: ILogin) => {
         login_message: '',
         error: false
     });
+    const clearCaptchaRef = useRef<(() => void) | null>(null);
     const getPreAuthData = useCallback(
         async (notify: boolean): Promise<IPreAuthData | null> => {
+            clearCaptchaRef.current?.();
             setPreAuthExpiresAt(0);
             setCaptchaSecondsRemaining(0);
             setPreAuthData((previous) => ({
@@ -284,7 +286,7 @@ export const Login = ({ currentLocale, locales, onSwitchLocale }: ILogin) => {
                             initialValues={{ username: '', password: '', captcha: '' }}
                             onSubmit={async (
                                 { username, password, captcha },
-                                { setSubmitting }
+                                { setSubmitting, setFieldValue }
                             ) => {
                                 let shouldRefreshPreAuth = true;
                                 try {
@@ -329,139 +331,148 @@ export const Login = ({ currentLocale, locales, onSwitchLocale }: ILogin) => {
                                         false
                                     );
                                 } catch {
+                                    setFieldValue('captcha', '', false);
                                     if (shouldRefreshPreAuth) {
                                         getPreAuthData(false);
                                     }
                                 }
                             }}
                         >
-                            {({ isSubmitting }) => (
-                                <Form className="app-stack-lg">
-                                    <div>
-                                        <label htmlFor="username" className="app-login-label">
-                                            <Icon
-                                                className="app-icon-leading"
-                                                path={mdiAccount}
-                                                size={0.8}
-                                            />
-                                            {t('Login.username.label')}
-                                        </label>
-                                        <Field
-                                            required
-                                            id="username"
-                                            autoComplete="username"
-                                            className="input app-input app-login-input"
-                                            type="text"
-                                            name="username"
-                                            placeholder={t('Login.username.placeholder')}
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <label htmlFor="password" className="app-login-label">
-                                            <Icon
-                                                className="app-icon-leading"
-                                                path={mdiKey}
-                                                size={0.8}
-                                            />
-                                            {t('Login.password.label')}
-                                        </label>
-                                        <Field
-                                            required
-                                            id="password"
-                                            autoComplete="current-password"
-                                            className="input app-input app-login-input"
-                                            type="password"
-                                            name="password"
-                                            placeholder={t('Login.password.placeholder')}
-                                        />
-                                    </div>
-
-                                    {preAuthData.captcha_enabled && (
+                            {({ isSubmitting, setFieldValue }) => {
+                                clearCaptchaRef.current = () => {
+                                    setFieldValue('captcha', '', false);
+                                };
+                                return (
+                                    <Form className="app-stack-lg">
                                         <div>
-                                            <label htmlFor="captcha" className="app-login-label">
+                                            <label htmlFor="username" className="app-login-label">
                                                 <Icon
                                                     className="app-icon-leading"
-                                                    path={mdiShieldCheck}
+                                                    path={mdiAccount}
                                                     size={0.8}
                                                 />
-                                                {t('Login.captcha.label')}
-                                                {preAuthData.captcha_img.length > 0 &&
-                                                    captchaSecondsRemaining > 0 && (
-                                                        <span className="app-login-captcha-countdown">
-                                                            {t('Login.captcha.countdown', {
-                                                                seconds: captchaSecondsRemaining
-                                                            })}
-                                                        </span>
-                                                    )}
+                                                {t('Login.username.label')}
                                             </label>
-                                            <div className="app-login-captcha">
-                                                <Field
-                                                    required
-                                                    autoComplete="off"
-                                                    id="captcha"
-                                                    className="input app-input app-login-captcha-input"
-                                                    type="text"
-                                                    name="captcha"
-                                                    disabled={!preAuthData.captcha_img.length}
-                                                    placeholder={t(
-                                                        preAuthData.captcha_img.length
-                                                            ? 'Login.captcha.placeholder'
-                                                            : preAuthData.error
-                                                              ? 'Login.captcha.error'
-                                                              : 'Login.captcha.loading'
-                                                    )}
-                                                />
-                                                <button
-                                                    type="button"
-                                                    className="btn app-login-captcha-button"
-                                                    disabled={
-                                                        !preAuthData.captcha_img.length &&
-                                                        !preAuthData.error
-                                                    }
-                                                    onClick={() => {
-                                                        if (
-                                                            preAuthData.captcha_img.length ||
-                                                            preAuthData.error
-                                                        ) {
-                                                            getPreAuthData(true);
-                                                        }
-                                                    }}
-                                                >
-                                                    {preAuthData.captcha_img.length ? (
-                                                        <img
-                                                            className="app-login-captcha-image"
-                                                            src={preAuthData.captcha_img}
-                                                            alt={t('Login.captcha.label')}
-                                                        />
-                                                    ) : preAuthData.error ? (
-                                                        <Icon
-                                                            className="app-login-captcha-error"
-                                                            path={mdiRefreshCircle}
-                                                        />
-                                                    ) : (
-                                                        <span className="loading loading-dots loading-sm app-login-captcha-loading" />
-                                                    )}
-                                                </button>
-                                            </div>
+                                            <Field
+                                                required
+                                                id="username"
+                                                autoComplete="username"
+                                                className="input app-input app-login-input"
+                                                type="text"
+                                                name="username"
+                                                placeholder={t('Login.username.placeholder')}
+                                            />
                                         </div>
-                                    )}
 
-                                    <button
-                                        className="btn app-button-primary app-button-login"
-                                        type="submit"
-                                        disabled={
-                                            isSubmitting ||
-                                            (preAuthData.captcha_enabled &&
-                                                (!preAuthData.challenge_id ||
-                                                    !preAuthData.captcha_img)) ||
-                                            credential.token.length > 0
-                                        }
-                                    >
-                                        {t('Login.signin.button')}
-                                    </button>
-                                </Form>
-                            )}
+                                        <div>
+                                            <label htmlFor="password" className="app-login-label">
+                                                <Icon
+                                                    className="app-icon-leading"
+                                                    path={mdiKey}
+                                                    size={0.8}
+                                                />
+                                                {t('Login.password.label')}
+                                            </label>
+                                            <Field
+                                                required
+                                                id="password"
+                                                autoComplete="current-password"
+                                                className="input app-input app-login-input"
+                                                type="password"
+                                                name="password"
+                                                placeholder={t('Login.password.placeholder')}
+                                            />
+                                        </div>
+
+                                        {preAuthData.captcha_enabled && (
+                                            <div>
+                                                <label
+                                                    htmlFor="captcha"
+                                                    className="app-login-label"
+                                                >
+                                                    <Icon
+                                                        className="app-icon-leading"
+                                                        path={mdiShieldCheck}
+                                                        size={0.8}
+                                                    />
+                                                    {t('Login.captcha.label')}
+                                                    {preAuthData.captcha_img.length > 0 &&
+                                                        captchaSecondsRemaining > 0 && (
+                                                            <span className="app-login-captcha-countdown">
+                                                                {t('Login.captcha.countdown', {
+                                                                    seconds: captchaSecondsRemaining
+                                                                })}
+                                                            </span>
+                                                        )}
+                                                </label>
+                                                <div className="app-login-captcha">
+                                                    <Field
+                                                        required
+                                                        autoComplete="off"
+                                                        id="captcha"
+                                                        className="input app-input app-login-captcha-input"
+                                                        type="text"
+                                                        name="captcha"
+                                                        disabled={!preAuthData.captcha_img.length}
+                                                        placeholder={t(
+                                                            preAuthData.captcha_img.length
+                                                                ? 'Login.captcha.placeholder'
+                                                                : preAuthData.error
+                                                                  ? 'Login.captcha.error'
+                                                                  : 'Login.captcha.loading'
+                                                        )}
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        className="btn app-login-captcha-button"
+                                                        disabled={
+                                                            !preAuthData.captcha_img.length &&
+                                                            !preAuthData.error
+                                                        }
+                                                        onClick={() => {
+                                                            if (
+                                                                preAuthData.captcha_img.length ||
+                                                                preAuthData.error
+                                                            ) {
+                                                                getPreAuthData(true);
+                                                            }
+                                                        }}
+                                                    >
+                                                        {preAuthData.captcha_img.length ? (
+                                                            <img
+                                                                className="app-login-captcha-image"
+                                                                src={preAuthData.captcha_img}
+                                                                alt={t('Login.captcha.label')}
+                                                            />
+                                                        ) : preAuthData.error ? (
+                                                            <Icon
+                                                                className="app-login-captcha-error"
+                                                                path={mdiRefreshCircle}
+                                                            />
+                                                        ) : (
+                                                            <span className="loading loading-dots loading-sm app-login-captcha-loading" />
+                                                        )}
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        <button
+                                            className="btn app-button-primary app-button-login"
+                                            type="submit"
+                                            disabled={
+                                                isSubmitting ||
+                                                (preAuthData.captcha_enabled &&
+                                                    (!preAuthData.challenge_id ||
+                                                        !preAuthData.captcha_img)) ||
+                                                credential.token.length > 0
+                                            }
+                                        >
+                                            {t('Login.signin.button')}
+                                        </button>
+                                    </Form>
+                                );
+                            }}
                         </Formik>
                     </section>
                 </div>

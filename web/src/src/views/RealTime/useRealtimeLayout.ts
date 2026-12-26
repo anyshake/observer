@@ -5,6 +5,7 @@ import type { ColorMapName } from 'spectrogram-js';
 import { DEFAULT_SPECTROGRAM_COLOR_MAP } from '../../components/chart/spectrogramColorMaps';
 import { RealTimeConstraints } from '../../config/constraints';
 import { sendUserConfirm } from '../../helpers/alert/sendUserConfirm';
+import type { WaveformFilterConfig } from '../../helpers/dsp/waveformFilter';
 import { useThrottleFnTrailing } from '../../helpers/utils/useThrottleFnTrailing';
 import { type LayoutConfig, useLayoutStore } from '../../stores/layout';
 import type { useRealtimeStream } from './useRealtimeStream';
@@ -54,7 +55,8 @@ export const useRealtimeLayout = (
                 },
                 spectrogram: {
                     ...RealTimeConstraints.getDynamicDB(index),
-                    colorMap: DEFAULT_SPECTROGRAM_COLOR_MAP
+                    colorMap: DEFAULT_SPECTROGRAM_COLOR_MAP,
+                    windowSize: RealTimeConstraints.windowSize
                 }
             };
             layoutCacheRef.current.set(cacheKey, layout);
@@ -99,16 +101,28 @@ export const useRealtimeLayout = (
                 index: number,
                 minDB: number,
                 maxDB: number,
-                colorMap: ColorMapName
+                colorMap: ColorMapName,
+                windowSize: number,
+                freqRange: [number, number]
             ) => {
                 setLayoutConfig(channel, {
                     ...getInitialLayout(channel, index),
-                    spectrogram: { maxDB, minDB, colorMap }
+                    spectrogram: { maxDB, minDB, colorMap, windowSize, freqRange }
                 });
             },
             [getInitialLayout, setLayoutConfig]
         ),
         500
+    );
+
+    const handleFilterUpdate = useCallback(
+        (channel: string, index: number, filter: WaveformFilterConfig) => {
+            setLayoutConfig(channel, {
+                ...getInitialLayout(channel, index),
+                filter
+            });
+        },
+        [getInitialLayout, setLayoutConfig]
     );
 
     return {
@@ -120,6 +134,7 @@ export const useRealtimeLayout = (
         handleResetLayout,
         handleDragStop,
         handleResizeStop,
-        handleSpectrogramUpdate
+        handleSpectrogramUpdate,
+        handleFilterUpdate
     };
 };

@@ -22,7 +22,8 @@
             "pgv_unit": "cm/s",
             "pgd_unit": "cm",
             "unavailable": "Bu saniye için yer hareketi verisi yok",
-            "description": "Saniyelik en yüksek yer hareketi"
+            "description": "Saniyelik en yüksek yer hareketi",
+            "window_description": "Son {{seconds}} saniyedeki en yüksek yer hareketi"
         },
         "ThemeToggle": {
             "label": "Tema",
@@ -47,19 +48,73 @@
             "settings": {
                 "title": "Spektrogram Ayarları",
                 "min_db": "Minimum dB",
-                "max_db": "Maksimum dB"
+                "max_db": "Maksimum dB",
+                "window_size": "Pencere Uzunluğu",
+                "window_size_placeholder": "Örnek",
+                "window_size_hint": "Özel uzunluk: {{min}} – {{max}} örnek",
+                "apply": "Uygula",
+                "reset": "Sıfırla",
+                "freq_range": "Frekans Aralığı",
+                "min_freq": "Min (Hz)",
+                "max_freq": "Maks (Hz)",
+                "freq_range_hint": "Aralık: 0 – {{max}} Hz",
+                "freq_range_invalid": "0 ≤ Min < Maks ≤ {{max}} Hz girin."
             }
         },
         "DequeSpectrogram": {
             "settings": {
                 "title": "Spektrogram Ayarları",
                 "min_db": "Minimum dB",
-                "max_db": "Maksimum dB"
+                "max_db": "Maksimum dB",
+                "window_size": "Pencere Uzunluğu",
+                "window_size_placeholder": "Örnek",
+                "window_size_hint": "Özel uzunluk: {{min}} – {{max}} örnek",
+                "apply": "Uygula",
+                "reset": "Sıfırla",
+                "freq_range": "Frekans Aralığı",
+                "min_freq": "Min (Hz)",
+                "max_freq": "Maks (Hz)",
+                "freq_range_hint": "Aralık: 0 – {{max}} Hz",
+                "freq_range_invalid": "0 ≤ Min < Maks ≤ {{max}} Hz girin."
             }
         },
         "WorkspaceExportButton": {
             "export_button": "PNG'yi dışa aktar",
             "export_failed": "Görüntü dışa aktarılamadı: {{message}}"
+        },
+        "WaveformFilter": {
+            "title": "Dalga Formu Filtresi",
+            "close": "Kapat",
+            "apply": "Uygula",
+            "reset": "Sıfırla",
+            "types": {
+                "none": "Kapalı",
+                "bandpass": "Bant geçiren",
+                "highpass": "Yüksek geçiren",
+                "lowpass": "Alçak geçiren"
+            },
+            "presets": {
+                "title": "Ön ayarlar",
+                "local": "Yerel (1–10 Hz)",
+                "regional": "Bölgesel (0.5–5 Hz)",
+                "teleseismic": "Telesismik (0.05–0.5 Hz)",
+                "wideband": "Geniş bant (0.1–20 Hz)",
+                "remove_dc": "Kaymayı kaldır (HP 0.1 Hz)",
+                "lowpass_5hz": "Alçak geçiren 5 Hz"
+            },
+            "custom": {
+                "title": "Özel",
+                "nyquist": "Maks. < {{value}} Hz",
+                "low_cutoff": "Alt (Hz)",
+                "high_cutoff": "Üst (Hz)",
+                "cutoff": "Kesim (Hz)",
+                "order": "Derece"
+            },
+            "errors": {
+                "no_sample_rate": "Geçerli örnekleme hızı bekleniyor.",
+                "invalid_bandpass": "0 < Alt < Üst < {{nyquist}} Hz girin.",
+                "invalid_cutoff": "0 ile {{nyquist}} Hz arasında bir kesim değeri girin."
+            }
         }
     },
     "views": {

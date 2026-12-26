@@ -60,8 +60,13 @@
 }
 
 /* Keep the vendor handle's hit area and rotation; draw its icon with theme colors. */
+.app-draggable-unlocked > .react-resizable {
+    padding-bottom: 14px;
+}
+
 .app-draggable .react-resizable-handle {
     background-image: none;
+    z-index: 30;
 }
 
 .app-draggable .react-resizable-handle::after {

@@ -24,6 +24,36 @@ export const formatGroundMotion = (value?: number | null) => {
 export const hasGroundMotion = (motion?: IGroundMotion | null) =>
     !!motion && [motion.pga, motion.pgv, motion.pgd].some((value) => Number.isFinite(value));
 
+const maxFinite = (current: number | null, value?: number | null) => {
+    if (value === null || value === undefined || !Number.isFinite(value)) {
+        return current;
+    }
+    return current === null ? value : Math.max(current, value);
+};
+
+// Returns the maximum PGA/PGV/PGD across sorted records overlapping [windowStart, +∞).
+export const peakGroundMotion = (
+    records: readonly IGroundMotionRecord[] | undefined,
+    windowStart = Number.NEGATIVE_INFINITY
+): IGroundMotion => {
+    let pga: number | null = null;
+    let pgv: number | null = null;
+    let pgd: number | null = null;
+    if (!records?.length) {
+        return { pga, pgv, pgd };
+    }
+    for (let i = records.length - 1; i >= 0; i--) {
+        const record = records[i];
+        if (record.end <= windowStart) {
+            break;
+        }
+        pga = maxFinite(pga, record.pga);
+        pgv = maxFinite(pgv, record.pgv);
+        pgd = maxFinite(pgd, record.pgd);
+    }
+    return { pga, pgv, pgd };
+};
+
 // Returns the record covering time, using binary search over sorted record starts.
 export const findGroundMotion = (
     records: readonly IGroundMotionRecord[] | undefined,

@@ -4,6 +4,7 @@ import type { ColorMapName } from 'spectrogram-js';
 
 import { HistoryConstraints } from '../../config/constraints';
 import { sendUserConfirm } from '../../helpers/alert/sendUserConfirm';
+import type { WaveformFilterConfig } from '../../helpers/dsp/waveformFilter';
 import { useThrottleFnTrailing } from '../../helpers/utils/useThrottleFnTrailing';
 import { useLayoutStore } from '../../stores/layout';
 import type { useSeismicRecords } from './useSeismicRecords';
@@ -50,7 +51,8 @@ export const useHistoryLayout = (
                 },
                 spectrogram: {
                     ...HistoryConstraints.getDynamicDB(index),
-                    colorMap: 'jet' as const
+                    colorMap: 'jet' as const,
+                    windowSize: HistoryConstraints.windowSize
                 }
             };
         },
@@ -93,16 +95,28 @@ export const useHistoryLayout = (
                 index: number,
                 minDB: number,
                 maxDB: number,
-                colorMap: ColorMapName
+                colorMap: ColorMapName,
+                windowSize: number,
+                freqRange: [number, number]
             ) => {
                 setLayoutConfig(channel, {
                     ...getInitialLayout(channel, index),
-                    spectrogram: { maxDB, minDB, colorMap }
+                    spectrogram: { maxDB, minDB, colorMap, windowSize, freqRange }
                 });
             },
             [getInitialLayout, setLayoutConfig]
         ),
         500
+    );
+
+    const handleFilterUpdate = useCallback(
+        (channel: string, index: number, filter: WaveformFilterConfig) => {
+            setLayoutConfig(channel, {
+                ...getInitialLayout(channel, index),
+                filter
+            });
+        },
+        [getInitialLayout, setLayoutConfig]
     );
 
     return {
@@ -114,6 +128,7 @@ export const useHistoryLayout = (
         handleResetLayout,
         handleDragStop,
         handleResizeStop,
-        handleSpectrogramUpdate
+        handleSpectrogramUpdate,
+        handleFilterUpdate
     };
 };

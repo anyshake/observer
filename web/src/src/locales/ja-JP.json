@@ -22,7 +22,8 @@
             "pgv_unit": "cm/s",
             "pgd_unit": "cm",
             "unavailable": "この秒の地動データはありません",
-            "description": "毎秒の最大地動"
+            "description": "毎秒の最大地動",
+            "window_description": "直近{{seconds}}秒間の最大地動"
         },
         "ThemeToggle": {
             "label": "テーマ",
@@ -47,19 +48,73 @@
             "settings": {
                 "title": "スペクトログラム設定",
                 "min_db": "最小 dB",
-                "max_db": "最大 dB"
+                "max_db": "最大 dB",
+                "window_size": "ウィンドウ長",
+                "window_size_placeholder": "サンプル数",
+                "window_size_hint": "カスタム長: {{min}} – {{max}} サンプル",
+                "apply": "適用",
+                "reset": "リセット",
+                "freq_range": "周波数範囲",
+                "min_freq": "最小 (Hz)",
+                "max_freq": "最大 (Hz)",
+                "freq_range_hint": "範囲: 0 – {{max}} Hz",
+                "freq_range_invalid": "0 ≤ 最小 < 最大 ≤ {{max}} Hz で入力してください。"
             }
         },
         "DequeSpectrogram": {
             "settings": {
                 "title": "スペクトログラム設定",
                 "min_db": "最小 dB",
-                "max_db": "最大 dB"
+                "max_db": "最大 dB",
+                "window_size": "ウィンドウ長",
+                "window_size_placeholder": "サンプル数",
+                "window_size_hint": "カスタム長: {{min}} – {{max}} サンプル",
+                "apply": "適用",
+                "reset": "リセット",
+                "freq_range": "周波数範囲",
+                "min_freq": "最小 (Hz)",
+                "max_freq": "最大 (Hz)",
+                "freq_range_hint": "範囲: 0 – {{max}} Hz",
+                "freq_range_invalid": "0 ≤ 最小 < 最大 ≤ {{max}} Hz で入力してください。"
             }
         },
         "WorkspaceExportButton": {
             "export_button": "PNG をエクスポート",
             "export_failed": "画像のエクスポートに失敗しました：{{message}}"
+        },
+        "WaveformFilter": {
+            "title": "波形フィルター",
+            "close": "閉じる",
+            "apply": "適用",
+            "reset": "リセット",
+            "types": {
+                "none": "オフ",
+                "bandpass": "バンドパス",
+                "highpass": "ハイパス",
+                "lowpass": "ローパス"
+            },
+            "presets": {
+                "title": "プリセット",
+                "local": "局地 (1–10 Hz)",
+                "regional": "地域 (0.5–5 Hz)",
+                "teleseismic": "遠地 (0.05–0.5 Hz)",
+                "wideband": "広帯域 (0.1–20 Hz)",
+                "remove_dc": "ドリフト除去 (HP 0.1 Hz)",
+                "lowpass_5hz": "ローパス 5 Hz"
+            },
+            "custom": {
+                "title": "カスタム",
+                "nyquist": "上限 < {{value}} Hz",
+                "low_cutoff": "下限 (Hz)",
+                "high_cutoff": "上限 (Hz)",
+                "cutoff": "カットオフ (Hz)",
+                "order": "次数"
+            },
+            "errors": {
+                "no_sample_rate": "有効なサンプリングレートを待機中。",
+                "invalid_bandpass": "0 < 下限 < 上限 < {{nyquist}} Hz で入力してください。",
+                "invalid_cutoff": "0 から {{nyquist}} Hz の間で入力してください。"
+            }
         }
     },
     "views": {

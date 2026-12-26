@@ -22,7 +22,8 @@
             "pgv_unit": "cm/s",
             "pgd_unit": "cm",
             "unavailable": "Tidak ada data gerakan tanah untuk detik ini",
-            "description": "Gerakan tanah puncak per detik"
+            "description": "Gerakan tanah puncak per detik",
+            "window_description": "Gerakan tanah puncak dalam {{seconds}} detik terakhir"
         },
         "ThemeToggle": {
             "label": "Tema",
@@ -47,19 +48,73 @@
             "settings": {
                 "title": "Pengaturan Spektrogram",
                 "min_db": "dB Minimum",
-                "max_db": "dB Maksimum"
+                "max_db": "dB Maksimum",
+                "window_size": "Panjang Jendela",
+                "window_size_placeholder": "Sampel",
+                "window_size_hint": "Panjang kustom: {{min}} – {{max}} sampel",
+                "apply": "Terapkan",
+                "reset": "Reset",
+                "freq_range": "Rentang Frekuensi",
+                "min_freq": "Min (Hz)",
+                "max_freq": "Maks (Hz)",
+                "freq_range_hint": "Rentang: 0 – {{max}} Hz",
+                "freq_range_invalid": "Masukkan 0 ≤ Min < Maks ≤ {{max}} Hz."
             }
         },
         "DequeSpectrogram": {
             "settings": {
                 "title": "Pengaturan Spektrogram",
                 "min_db": "dB Minimum",
-                "max_db": "dB Maksimum"
+                "max_db": "dB Maksimum",
+                "window_size": "Panjang Jendela",
+                "window_size_placeholder": "Sampel",
+                "window_size_hint": "Panjang kustom: {{min}} – {{max}} sampel",
+                "apply": "Terapkan",
+                "reset": "Reset",
+                "freq_range": "Rentang Frekuensi",
+                "min_freq": "Min (Hz)",
+                "max_freq": "Maks (Hz)",
+                "freq_range_hint": "Rentang: 0 – {{max}} Hz",
+                "freq_range_invalid": "Masukkan 0 ≤ Min < Maks ≤ {{max}} Hz."
             }
         },
         "WorkspaceExportButton": {
             "export_button": "Ekspor PNG",
             "export_failed": "Gagal mengekspor gambar: {{message}}"
+        },
+        "WaveformFilter": {
+            "title": "Filter Bentuk Gelombang",
+            "close": "Tutup",
+            "apply": "Terapkan",
+            "reset": "Reset",
+            "types": {
+                "none": "Mati",
+                "bandpass": "Band-pass",
+                "highpass": "High-pass",
+                "lowpass": "Low-pass"
+            },
+            "presets": {
+                "title": "Preset",
+                "local": "Lokal (1–10 Hz)",
+                "regional": "Regional (0.5–5 Hz)",
+                "teleseismic": "Teleseismik (0.05–0.5 Hz)",
+                "wideband": "Pita lebar (0.1–20 Hz)",
+                "remove_dc": "Hapus drift (HP 0.1 Hz)",
+                "lowpass_5hz": "Low-pass 5 Hz"
+            },
+            "custom": {
+                "title": "Kustom",
+                "nyquist": "Maks < {{value}} Hz",
+                "low_cutoff": "Rendah (Hz)",
+                "high_cutoff": "Tinggi (Hz)",
+                "cutoff": "Cutoff (Hz)",
+                "order": "Orde"
+            },
+            "errors": {
+                "no_sample_rate": "Menunggu laju sampel yang valid.",
+                "invalid_bandpass": "Masukkan 0 < Rendah < Tinggi < {{nyquist}} Hz.",
+                "invalid_cutoff": "Masukkan cutoff antara 0 dan {{nyquist}} Hz."
+            }
         }
     },
     "views": {

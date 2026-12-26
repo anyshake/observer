@@ -22,7 +22,8 @@
             "pgv_unit": "cm/s",
             "pgd_unit": "cm",
             "unavailable": "Geen grondbewegingsgegevens voor deze seconde",
-            "description": "Piekgrondbeweging per seconde"
+            "description": "Piekgrondbeweging per seconde",
+            "window_description": "Piekgrondbeweging in de afgelopen {{seconds}} s"
         },
         "ThemeToggle": {
             "label": "Thema",
@@ -47,19 +48,73 @@
             "settings": {
                 "title": "Spectrograminstellingen",
                 "min_db": "Min. dB",
-                "max_db": "Max. dB"
+                "max_db": "Max. dB",
+                "window_size": "Vensterlengte",
+                "window_size_placeholder": "Samples",
+                "window_size_hint": "Aangepaste lengte: {{min}} – {{max}} samples",
+                "apply": "Toepassen",
+                "reset": "Herstellen",
+                "freq_range": "Frequentiebereik",
+                "min_freq": "Min (Hz)",
+                "max_freq": "Max (Hz)",
+                "freq_range_hint": "Bereik: 0 – {{max}} Hz",
+                "freq_range_invalid": "Voer 0 ≤ Min < Max ≤ {{max}} Hz in."
             }
         },
         "DequeSpectrogram": {
             "settings": {
                 "title": "Spectrograminstellingen",
                 "min_db": "Min. dB",
-                "max_db": "Max. dB"
+                "max_db": "Max. dB",
+                "window_size": "Vensterlengte",
+                "window_size_placeholder": "Samples",
+                "window_size_hint": "Aangepaste lengte: {{min}} – {{max}} samples",
+                "apply": "Toepassen",
+                "reset": "Herstellen",
+                "freq_range": "Frequentiebereik",
+                "min_freq": "Min (Hz)",
+                "max_freq": "Max (Hz)",
+                "freq_range_hint": "Bereik: 0 – {{max}} Hz",
+                "freq_range_invalid": "Voer 0 ≤ Min < Max ≤ {{max}} Hz in."
             }
         },
         "WorkspaceExportButton": {
             "export_button": "PNG exporteren",
             "export_failed": "Afbeelding exporteren mislukt: {{message}}"
+        },
+        "WaveformFilter": {
+            "title": "Golfvormfilter",
+            "close": "Sluiten",
+            "apply": "Toepassen",
+            "reset": "Herstellen",
+            "types": {
+                "none": "Uit",
+                "bandpass": "Banddoorlaat",
+                "highpass": "Hoogdoorlaat",
+                "lowpass": "Laagdoorlaat"
+            },
+            "presets": {
+                "title": "Voorinstellingen",
+                "local": "Lokaal (1–10 Hz)",
+                "regional": "Regionaal (0.5–5 Hz)",
+                "teleseismic": "Teleseismisch (0.05–0.5 Hz)",
+                "wideband": "Breedband (0.1–20 Hz)",
+                "remove_dc": "Drift verwijderen (HP 0.1 Hz)",
+                "lowpass_5hz": "Laagdoorlaat 5 Hz"
+            },
+            "custom": {
+                "title": "Aangepast",
+                "nyquist": "Max < {{value}} Hz",
+                "low_cutoff": "Laag (Hz)",
+                "high_cutoff": "Hoog (Hz)",
+                "cutoff": "Afsnijding (Hz)",
+                "order": "Orde"
+            },
+            "errors": {
+                "no_sample_rate": "Wachten op geldige bemonsteringsfrequentie.",
+                "invalid_bandpass": "Voer 0 < Laag < Hoog < {{nyquist}} Hz in.",
+                "invalid_cutoff": "Voer een afsnijfrequentie tussen 0 en {{nyquist}} Hz in."
+            }
         }
     },
     "views": {

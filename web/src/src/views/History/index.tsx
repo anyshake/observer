@@ -13,11 +13,14 @@ import Icon from '@mdi/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
-import { FFTExecutor } from 'spectrogram-js';
 
 import { ChartPanel } from '../../components/chart/ChartPanel';
 import { Spectrogram } from '../../components/chart/Spectrogram';
 import { SpectrumSplit } from '../../components/chart/SpectrumSplit';
+import {
+    WaveformFilterOverlay,
+    WaveformFilterToolbar
+} from '../../components/chart/WaveformFilterControl';
 import { DraggableBox } from '../../components/ui/DraggableBox';
 import { ResizableWorkspace } from '../../components/ui/ResizableWorkspace';
 import { WorkspaceExportButton } from '../../components/ui/WorkspaceExportButton';
@@ -25,6 +28,13 @@ import { HistoryConstraints } from '../../config/constraints';
 import { IRouterComponent } from '../../config/router';
 import { useGetSeismicEventSourceListQuery } from '../../graphql';
 import { sendUserAlert } from '../../helpers/alert/sendUserAlert';
+import {
+    FFTExecutorPool,
+    getSpectrogramFftSize,
+    getSpectrogramOverlap,
+    normalizeSpectrogramWindowSize,
+    resolveSpectrogramFreqRange
+} from '../../helpers/dsp/spectrogramConfig';
 import { SpectrumExecutor } from '../../helpers/dsp/SpectrumExecutor';
 import { useUrlParams } from '../../helpers/request/useUrlParams';
 import { setClipboardText } from '../../helpers/utils/setClipboardText';
@@ -41,7 +51,8 @@ import { useSeismicRecords } from './useSeismicRecords';
 
 const History = ({ currentLocale }: IRouterComponent) => {
     const { t } = useTranslation();
-    const sharedFFTExecutor = useMemo(() => new FFTExecutor(HistoryConstraints.fftSize), []);
+    const sharedFFTPool = useMemo(() => new FFTExecutorPool(), []);
+    useEffect(() => () => sharedFFTPool.dispose(), [sharedFFTPool]);
     const sharedSpectrumExecutor = useMemo(() => new SpectrumExecutor(), []);
     useEffect(() => () => sharedSpectrumExecutor.dispose(), [sharedSpectrumExecutor]);
 
@@ -83,6 +94,11 @@ const History = ({ currentLocale }: IRouterComponent) => {
         activeChannels,
         handleSearchRecords
     } = useSeismicRecords({ startTime, endTime, setIsBusy });
+    useEffect(() => {
+        if (sampleRate <= 0) {
+            setDisplayMode('waveform');
+        }
+    }, [sampleRate]);
     const {
         locks,
         toggleLock,
@@ -92,12 +108,21 @@ const History = ({ currentLocale }: IRouterComponent) => {
         handleResetLayout,
         handleDragStop,
         handleResizeStop,
-        handleSpectrogramUpdate
+        handleSpectrogramUpdate,
+        handleFilterUpdate
     } = useHistoryLayout(activeChannels);
     const fftMode = Boolean(fftModes[HistoryConstraints.id]);
     const { retention } = useRetentionStore();
     const [activeChart, setActiveChart] = useState<string | null>(null); // Track the active chart
+    const [openFilterChannels, setOpenFilterChannels] = useState<Record<string, boolean>>({});
     const workspaceRef = useRef<HTMLDivElement>(null);
+
+    const toggleFilterPanel = useCallback((channel: string) => {
+        setOpenFilterChannels((prev) => ({ ...prev, [channel]: !prev[channel] }));
+    }, []);
+    const closeFilterPanel = useCallback((channel: string) => {
+        setOpenFilterChannels((prev) => ({ ...prev, [channel]: false }));
+    }, []);
 
     const handleShareLink = useCallback(() => {
         const params = new URLSearchParams(searchParams);
@@ -165,7 +190,7 @@ const History = ({ currentLocale }: IRouterComponent) => {
                             : t('views.History.fft_analysis.show_button')}
                     </span>
                 </button>
-                {sampleRate >= HistoryConstraints.freqRange[1] * 2 && (
+                {sampleRate > 0 && (
                     <button
                         className="btn btn-sm app-button-toolbar"
                         onClick={handleToggleDisplayMode}
@@ -215,6 +240,20 @@ const History = ({ currentLocale }: IRouterComponent) => {
                             activeChannels[channel].id,
                             activeChannels[channel].index
                         );
+                        const spectrogramWindowSize = normalizeSpectrogramWindowSize(
+                            initialLayout.spectrogram.windowSize,
+                            HistoryConstraints.windowSize
+                        );
+                        const spectrogramOverlap = getSpectrogramOverlap(spectrogramWindowSize);
+                        const spectrogramFreqRange = resolveSpectrogramFreqRange(
+                            initialLayout.spectrogram.freqRange,
+                            sampleRate,
+                            HistoryConstraints.freqRange
+                        );
+                        const spectrogramFFTExecutor = sharedFFTPool.get(
+                            getSpectrogramFftSize(spectrogramWindowSize)
+                        );
+                        const isFilterOpen = Boolean(openFilterChannels[channel]);
                         return (
                             <DraggableBox
                                 key={channel}
@@ -250,10 +289,28 @@ const History = ({ currentLocale }: IRouterComponent) => {
                                     <div
                                         className={
                                             displayMode === 'waveform'
-                                                ? 'app-chart-visible'
+                                                ? 'app-chart-frame'
                                                 : 'app-hidden'
                                         }
                                     >
+                                        <WaveformFilterToolbar
+                                            filter={initialLayout.filter}
+                                            onToggle={() => toggleFilterPanel(channel)}
+                                        />
+                                        {isFilterOpen && (
+                                            <WaveformFilterOverlay
+                                                filter={initialLayout.filter}
+                                                sampleRate={sampleRate}
+                                                onChange={(filter) =>
+                                                    handleFilterUpdate(
+                                                        activeChannels[channel].id,
+                                                        activeChannels[channel].index,
+                                                        filter
+                                                    )
+                                                }
+                                                onClose={() => closeFilterPanel(channel)}
+                                            />
+                                        )}
                                         <SpectrumSplit
                                             enabled={fftMode && displayMode === 'waveform'}
                                             sampleRate={sampleRate}
@@ -262,6 +319,8 @@ const History = ({ currentLocale }: IRouterComponent) => {
                                             {(onVisibleSamples, onPlotBounds) => (
                                                 <HistoryMotionChart
                                                     data={chartData[channel]}
+                                                    sampleRate={sampleRate}
+                                                    filter={initialLayout.filter}
                                                     groundMotion={groundMotion[channel]}
                                                     onVisibleSamples={onVisibleSamples}
                                                     onPlotBounds={onPlotBounds}
@@ -278,24 +337,34 @@ const History = ({ currentLocale }: IRouterComponent) => {
                                     >
                                         <Spectrogram
                                             duration={retention}
-                                            overlap={HistoryConstraints.overlap}
+                                            overlap={spectrogramOverlap}
                                             gapThreshold={HistoryConstraints.gapThreshold}
-                                            freqRange={HistoryConstraints.freqRange}
-                                            windowSize={HistoryConstraints.windowSize}
+                                            freqRange={spectrogramFreqRange}
+                                            defaultFreqRange={HistoryConstraints.freqRange}
+                                            windowSize={spectrogramWindowSize}
+                                            defaultWindowSize={HistoryConstraints.windowSize}
                                             maxDB={initialLayout.spectrogram.maxDB}
                                             minDB={initialLayout.spectrogram.minDB}
                                             colorMap={initialLayout.spectrogram.colorMap}
-                                            fftExecutor={sharedFFTExecutor}
+                                            fftExecutor={spectrogramFFTExecutor}
                                             data={spectrogramSeries[channel] ?? []}
                                             sampleRate={sampleRate}
                                             paused={displayMode !== 'spectrogram'}
-                                            onSpectrogramUpdate={(minDB, maxDB, colorMap) =>
+                                            onSpectrogramUpdate={(
+                                                minDB,
+                                                maxDB,
+                                                colorMap,
+                                                windowSize,
+                                                freqRange
+                                            ) =>
                                                 handleSpectrogramUpdate(
                                                     activeChannels[channel].id,
                                                     activeChannels[channel].index,
                                                     minDB,
                                                     maxDB,
-                                                    colorMap
+                                                    colorMap,
+                                                    windowSize,
+                                                    freqRange
                                                 )
                                             }
                                         />

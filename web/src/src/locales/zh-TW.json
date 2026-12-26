@@ -22,7 +22,8 @@
             "pgv_unit": "cm/s",
             "pgd_unit": "cm",
             "unavailable": "此秒無地動參數",
-            "description": "每秒峰值地動"
+            "description": "每秒峰值地動",
+            "window_description": "過去 {{seconds}} 秒內峰值地動"
         },
         "ThemeToggle": {
             "label": "主題",
@@ -47,19 +48,73 @@
             "settings": {
                 "title": "頻譜圖設定",
                 "min_db": "最小 dB",
-                "max_db": "最大 dB"
+                "max_db": "最大 dB",
+                "window_size": "視窗長度",
+                "window_size_placeholder": "取樣點數",
+                "window_size_hint": "自訂長度：{{min}} – {{max}} 取樣點",
+                "apply": "套用",
+                "reset": "重設",
+                "freq_range": "頻率範圍",
+                "min_freq": "最低 (Hz)",
+                "max_freq": "最高 (Hz)",
+                "freq_range_hint": "範圍：0 – {{max}} Hz",
+                "freq_range_invalid": "請輸入 0 ≤ 最低 < 最高 ≤ {{max}} Hz。"
             }
         },
         "DequeSpectrogram": {
             "settings": {
                 "title": "頻譜圖設定",
                 "min_db": "最小 dB",
-                "max_db": "最大 dB"
+                "max_db": "最大 dB",
+                "window_size": "視窗長度",
+                "window_size_placeholder": "取樣點數",
+                "window_size_hint": "自訂長度：{{min}} – {{max}} 取樣點",
+                "apply": "套用",
+                "reset": "重設",
+                "freq_range": "頻率範圍",
+                "min_freq": "最低 (Hz)",
+                "max_freq": "最高 (Hz)",
+                "freq_range_hint": "範圍：0 – {{max}} Hz",
+                "freq_range_invalid": "請輸入 0 ≤ 最低 < 最高 ≤ {{max}} Hz。"
             }
         },
         "WorkspaceExportButton": {
             "export_button": "匯出 PNG",
             "export_failed": "匯出圖片失敗：{{message}}"
+        },
+        "WaveformFilter": {
+            "title": "波形濾波器",
+            "close": "關閉",
+            "apply": "套用",
+            "reset": "重設",
+            "types": {
+                "none": "關閉",
+                "bandpass": "帶通",
+                "highpass": "高通",
+                "lowpass": "低通"
+            },
+            "presets": {
+                "title": "預設",
+                "local": "近震 (1–10 Hz)",
+                "regional": "區域震 (0.5–5 Hz)",
+                "teleseismic": "遠震 (0.05–0.5 Hz)",
+                "wideband": "寬頻 (0.1–20 Hz)",
+                "remove_dc": "去除漂移 (HP 0.1 Hz)",
+                "lowpass_5hz": "低通 5 Hz"
+            },
+            "custom": {
+                "title": "自訂",
+                "nyquist": "上限 < {{value}} Hz",
+                "low_cutoff": "低截止 (Hz)",
+                "high_cutoff": "高截止 (Hz)",
+                "cutoff": "截止頻率 (Hz)",
+                "order": "階數"
+            },
+            "errors": {
+                "no_sample_rate": "等待有效取樣率。",
+                "invalid_bandpass": "請輸入 0 < 低截止 < 高截止 < {{nyquist}} Hz。",
+                "invalid_cutoff": "請輸入介於 0 與 {{nyquist}} Hz 之間的截止頻率。"
+            }
         }
     },
     "views": {

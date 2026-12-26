@@ -22,7 +22,8 @@
             "pgv_unit": "cm/s",
             "pgd_unit": "cm",
             "unavailable": "Нет данных о движении грунта за эту секунду",
-            "description": "Посекундные пиковые движения грунта"
+            "description": "Посекундные пиковые движения грунта",
+            "window_description": "Пиковые движения грунта за последние {{seconds}} с"
         },
         "ThemeToggle": {
             "label": "Тема",
@@ -47,19 +48,73 @@
             "settings": {
                 "title": "Настройки спектрограммы",
                 "min_db": "Мин. dB",
-                "max_db": "Макс. dB"
+                "max_db": "Макс. dB",
+                "window_size": "Длина окна",
+                "window_size_placeholder": "Отсчёты",
+                "window_size_hint": "Своя длина: {{min}} – {{max}} отсчётов",
+                "apply": "Применить",
+                "reset": "Сбросить",
+                "freq_range": "Диапазон частот",
+                "min_freq": "Мин (Гц)",
+                "max_freq": "Макс (Гц)",
+                "freq_range_hint": "Диапазон: 0 – {{max}} Гц",
+                "freq_range_invalid": "Введите 0 ≤ Мин < Макс ≤ {{max}} Гц."
             }
         },
         "DequeSpectrogram": {
             "settings": {
                 "title": "Настройки спектрограммы",
                 "min_db": "Мин. dB",
-                "max_db": "Макс. dB"
+                "max_db": "Макс. dB",
+                "window_size": "Длина окна",
+                "window_size_placeholder": "Отсчёты",
+                "window_size_hint": "Своя длина: {{min}} – {{max}} отсчётов",
+                "apply": "Применить",
+                "reset": "Сбросить",
+                "freq_range": "Диапазон частот",
+                "min_freq": "Мин (Гц)",
+                "max_freq": "Макс (Гц)",
+                "freq_range_hint": "Диапазон: 0 – {{max}} Гц",
+                "freq_range_invalid": "Введите 0 ≤ Мин < Макс ≤ {{max}} Гц."
             }
         },
         "WorkspaceExportButton": {
             "export_button": "Экспорт в PNG",
             "export_failed": "Не удалось экспортировать изображение: {{message}}"
+        },
+        "WaveformFilter": {
+            "title": "Фильтр сейсмограммы",
+            "close": "Закрыть",
+            "apply": "Применить",
+            "reset": "Сбросить",
+            "types": {
+                "none": "Выкл",
+                "bandpass": "Полосовой",
+                "highpass": "ФВЧ",
+                "lowpass": "ФНЧ"
+            },
+            "presets": {
+                "title": "Пресеты",
+                "local": "Локальный (1–10 Гц)",
+                "regional": "Региональный (0.5–5 Гц)",
+                "teleseismic": "Телесейсм. (0.05–0.5 Гц)",
+                "wideband": "Широкополосный (0.1–20 Гц)",
+                "remove_dc": "Убрать дрейф (ФВЧ 0.1 Гц)",
+                "lowpass_5hz": "ФНЧ 5 Гц"
+            },
+            "custom": {
+                "title": "Вручную",
+                "nyquist": "Макс < {{value}} Гц",
+                "low_cutoff": "Нижняя (Гц)",
+                "high_cutoff": "Верхняя (Гц)",
+                "cutoff": "Срез (Гц)",
+                "order": "Порядок"
+            },
+            "errors": {
+                "no_sample_rate": "Ожидание корректной частоты дискретизации.",
+                "invalid_bandpass": "Введите 0 < Нижняя < Верхняя < {{nyquist}} Гц.",
+                "invalid_cutoff": "Введите частоту среза от 0 до {{nyquist}} Гц."
+            }
         }
     },
     "views": {

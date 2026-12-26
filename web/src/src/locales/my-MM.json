@@ -22,7 +22,8 @@
             "pgv_unit": "cm/s",
             "pgd_unit": "cm",
             "unavailable": "ဤစက္ကန့်အတွက် မြေပြင်လှုပ်ရှားမှုဒေတာ မရှိပါ",
-            "description": "တစ်စက္ကန့်စီ အမြင့်ဆုံး မြေပြင်လှုပ်ရှားမှု"
+            "description": "တစ်စက္ကန့်စီ အမြင့်ဆုံး မြေပြင်လှုပ်ရှားမှု",
+            "window_description": "နောက်ဆုံး {{seconds}} စက္ကန့်အတွင်း အမြင့်ဆုံး မြေပြင်လှုပ်ရှားမှု"
         },
         "ThemeToggle": {
             "label": "အသွင်အပြင်",
@@ -47,19 +48,73 @@
             "settings": {
                 "title": "ရောင်စဉ်ပြပုံ ဆက်တင်များ",
                 "min_db": "အနိမ့်ဆုံး dB",
-                "max_db": "အမြင့်ဆုံး dB"
+                "max_db": "အမြင့်ဆုံး dB",
+                "window_size": "ဝင်းဒိုးအရှည်",
+                "window_size_placeholder": "နမူနာများ",
+                "window_size_hint": "စိတ်ကြိုက်အရှည်: {{min}} – {{max}} နမူနာ",
+                "apply": "အသုံးပြုရန်",
+                "reset": "ပြန်လည်သတ်မှတ်ရန်",
+                "freq_range": "ကြိမ်နှုန်းအပိုင်းအခြား",
+                "min_freq": "အနည်းဆုံး (Hz)",
+                "max_freq": "အများဆုံး (Hz)",
+                "freq_range_hint": "အပိုင်းအခြား: 0 – {{max}} Hz",
+                "freq_range_invalid": "0 ≤ အနည်းဆုံး < အများဆုံး ≤ {{max}} Hz ထည့်ပါ။"
             }
         },
         "DequeSpectrogram": {
             "settings": {
                 "title": "ရောင်စဉ်ပြပုံ ဆက်တင်များ",
                 "min_db": "အနိမ့်ဆုံး dB",
-                "max_db": "အမြင့်ဆုံး dB"
+                "max_db": "အမြင့်ဆုံး dB",
+                "window_size": "ဝင်းဒိုးအရှည်",
+                "window_size_placeholder": "နမူနာများ",
+                "window_size_hint": "စိတ်ကြိုက်အရှည်: {{min}} – {{max}} နမူနာ",
+                "apply": "အသုံးပြုရန်",
+                "reset": "ပြန်လည်သတ်မှတ်ရန်",
+                "freq_range": "ကြိမ်နှုန်းအပိုင်းအခြား",
+                "min_freq": "အနည်းဆုံး (Hz)",
+                "max_freq": "အများဆုံး (Hz)",
+                "freq_range_hint": "အပိုင်းအခြား: 0 – {{max}} Hz",
+                "freq_range_invalid": "0 ≤ အနည်းဆုံး < အများဆုံး ≤ {{max}} Hz ထည့်ပါ။"
             }
         },
         "WorkspaceExportButton": {
             "export_button": "PNG ထုတ်ယူရန်",
             "export_failed": "ပုံကို ထုတ်ယူ၍ မရပါ: {{message}}"
+        },
+        "WaveformFilter": {
+            "title": "လှိုင်းပုံစံ စစ်ထုတ်ကိရိယာ",
+            "close": "ပိတ်ရန်",
+            "apply": "အသုံးပြုရန်",
+            "reset": "ပြန်လည်သတ်မှတ်ရန်",
+            "types": {
+                "none": "ပိတ်",
+                "bandpass": "Band-pass",
+                "highpass": "High-pass",
+                "lowpass": "Low-pass"
+            },
+            "presets": {
+                "title": "အသင့်သုံး",
+                "local": "ဒေသတွင်း (1–10 Hz)",
+                "regional": "ဒေသဆိုင်ရာ (0.5–5 Hz)",
+                "teleseismic": "အဝေး (0.05–0.5 Hz)",
+                "wideband": "ကျယ်ပြန့် (0.1–20 Hz)",
+                "remove_dc": "Drift ဖယ်ရှား (HP 0.1 Hz)",
+                "lowpass_5hz": "Low-pass 5 Hz"
+            },
+            "custom": {
+                "title": "စိတ်ကြိုက်",
+                "nyquist": "အများဆုံး < {{value}} Hz",
+                "low_cutoff": "အနိမ့် (Hz)",
+                "high_cutoff": "အမြင့် (Hz)",
+                "cutoff": "ဖြတ်တောက် (Hz)",
+                "order": "အဆင့်"
+            },
+            "errors": {
+                "no_sample_rate": "မှန်ကန်သော sample rate ကို စောင့်ဆိုင်းနေသည်။",
+                "invalid_bandpass": "0 < အနိမ့် < အမြင့် < {{nyquist}} Hz ထည့်ပါ။",
+                "invalid_cutoff": "0 နှင့် {{nyquist}} Hz အကြား ထည့်ပါ။"
+            }
         }
     },
     "views": {

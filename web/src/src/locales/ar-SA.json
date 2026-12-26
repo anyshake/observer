@@ -22,7 +22,8 @@
             "pgv_unit": "cm/s",
             "pgd_unit": "cm",
             "unavailable": "لا توجد بيانات لحركة الأرض لهذه الثانية",
-            "description": "ذروة حركة الأرض لكل ثانية"
+            "description": "ذروة حركة الأرض لكل ثانية",
+            "window_description": "ذروة حركة الأرض خلال آخر {{seconds}} ثوانٍ"
         },
         "ThemeToggle": {
             "label": "المظهر",
@@ -47,19 +48,73 @@
             "settings": {
                 "title": "إعدادات المخطط الطيفي",
                 "min_db": "الحد الأدنى بالديسيبل",
-                "max_db": "الحد الأقصى بالديسيبل"
+                "max_db": "الحد الأقصى بالديسيبل",
+                "window_size": "طول النافذة",
+                "window_size_placeholder": "عينات",
+                "window_size_hint": "طول مخصص: {{min}} – {{max}} عينة",
+                "apply": "تطبيق",
+                "reset": "إعادة تعيين",
+                "freq_range": "نطاق التردد",
+                "min_freq": "الأدنى (Hz)",
+                "max_freq": "الأقصى (Hz)",
+                "freq_range_hint": "النطاق: 0 – {{max}} Hz",
+                "freq_range_invalid": "أدخل 0 ≤ الأدنى < الأقصى ≤ {{max}} Hz."
             }
         },
         "DequeSpectrogram": {
             "settings": {
                 "title": "إعدادات المخطط الطيفي",
                 "min_db": "الحد الأدنى بالديسيبل",
-                "max_db": "الحد الأقصى بالديسيبل"
+                "max_db": "الحد الأقصى بالديسيبل",
+                "window_size": "طول النافذة",
+                "window_size_placeholder": "عينات",
+                "window_size_hint": "طول مخصص: {{min}} – {{max}} عينة",
+                "apply": "تطبيق",
+                "reset": "إعادة تعيين",
+                "freq_range": "نطاق التردد",
+                "min_freq": "الأدنى (Hz)",
+                "max_freq": "الأقصى (Hz)",
+                "freq_range_hint": "النطاق: 0 – {{max}} Hz",
+                "freq_range_invalid": "أدخل 0 ≤ الأدنى < الأقصى ≤ {{max}} Hz."
             }
         },
         "WorkspaceExportButton": {
             "export_button": "تصدير PNG",
             "export_failed": "فشل تصدير الصورة: {{message}}"
+        },
+        "WaveformFilter": {
+            "title": "مرشح الموجة",
+            "close": "إغلاق",
+            "apply": "تطبيق",
+            "reset": "إعادة تعيين",
+            "types": {
+                "none": "إيقاف",
+                "bandpass": "تمرير نطاق",
+                "highpass": "تمرير عالٍ",
+                "lowpass": "تمرير منخفض"
+            },
+            "presets": {
+                "title": "الإعدادات المسبقة",
+                "local": "محلي (1–10 Hz)",
+                "regional": "إقليمي (0.5–5 Hz)",
+                "teleseismic": "بعيد (0.05–0.5 Hz)",
+                "wideband": "نطاق واسع (0.1–20 Hz)",
+                "remove_dc": "إزالة الانجراف (HP 0.1 Hz)",
+                "lowpass_5hz": "تمرير منخفض 5 Hz"
+            },
+            "custom": {
+                "title": "مخصص",
+                "nyquist": "الحد الأقصى < {{value}} Hz",
+                "low_cutoff": "منخفض (Hz)",
+                "high_cutoff": "مرتفع (Hz)",
+                "cutoff": "القطع (Hz)",
+                "order": "الرتبة"
+            },
+            "errors": {
+                "no_sample_rate": "بانتظار معدل أخذ عينات صالح.",
+                "invalid_bandpass": "أدخل 0 < منخفض < مرتفع < {{nyquist}} Hz.",
+                "invalid_cutoff": "أدخل تردد قطع بين 0 و {{nyquist}} Hz."
+            }
         }
     },
     "views": {

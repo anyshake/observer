@@ -22,7 +22,8 @@
             "pgv_unit": "cm/s",
             "pgd_unit": "cm",
             "unavailable": "Keine Bodenbewegungsdaten für diese Sekunde",
-            "description": "Sekündliche Spitzenwerte der Bodenbewegung"
+            "description": "Sekündliche Spitzenwerte der Bodenbewegung",
+            "window_description": "Spitzenwerte der Bodenbewegung der letzten {{seconds}} s"
         },
         "ThemeToggle": {
             "label": "Design",
@@ -47,19 +48,73 @@
             "settings": {
                 "title": "Spektrogramm-Einstellungen",
                 "min_db": "Min. dB",
-                "max_db": "Max. dB"
+                "max_db": "Max. dB",
+                "window_size": "Fensterlänge",
+                "window_size_placeholder": "Samples",
+                "window_size_hint": "Benutzerdefinierte Länge: {{min}} – {{max}} Samples",
+                "apply": "Anwenden",
+                "reset": "Zurücksetzen",
+                "freq_range": "Frequenzbereich",
+                "min_freq": "Min (Hz)",
+                "max_freq": "Max (Hz)",
+                "freq_range_hint": "Bereich: 0 – {{max}} Hz",
+                "freq_range_invalid": "0 ≤ Min < Max ≤ {{max}} Hz eingeben."
             }
         },
         "DequeSpectrogram": {
             "settings": {
                 "title": "Spektrogramm-Einstellungen",
                 "min_db": "Min. dB",
-                "max_db": "Max. dB"
+                "max_db": "Max. dB",
+                "window_size": "Fensterlänge",
+                "window_size_placeholder": "Samples",
+                "window_size_hint": "Benutzerdefinierte Länge: {{min}} – {{max}} Samples",
+                "apply": "Anwenden",
+                "reset": "Zurücksetzen",
+                "freq_range": "Frequenzbereich",
+                "min_freq": "Min (Hz)",
+                "max_freq": "Max (Hz)",
+                "freq_range_hint": "Bereich: 0 – {{max}} Hz",
+                "freq_range_invalid": "0 ≤ Min < Max ≤ {{max}} Hz eingeben."
             }
         },
         "WorkspaceExportButton": {
             "export_button": "Als PNG exportieren",
             "export_failed": "Bildexport fehlgeschlagen: {{message}}"
+        },
+        "WaveformFilter": {
+            "title": "Wellenformfilter",
+            "close": "Schließen",
+            "apply": "Anwenden",
+            "reset": "Zurücksetzen",
+            "types": {
+                "none": "Aus",
+                "bandpass": "Bandpass",
+                "highpass": "Hochpass",
+                "lowpass": "Tiefpass"
+            },
+            "presets": {
+                "title": "Voreinstellungen",
+                "local": "Lokal (1–10 Hz)",
+                "regional": "Regional (0.5–5 Hz)",
+                "teleseismic": "Teleseismisch (0.05–0.5 Hz)",
+                "wideband": "Breitband (0.1–20 Hz)",
+                "remove_dc": "Drift entfernen (HP 0.1 Hz)",
+                "lowpass_5hz": "Tiefpass 5 Hz"
+            },
+            "custom": {
+                "title": "Benutzerdefiniert",
+                "nyquist": "Max. < {{value}} Hz",
+                "low_cutoff": "Untergrenze (Hz)",
+                "high_cutoff": "Obergrenze (Hz)",
+                "cutoff": "Grenzfrequenz (Hz)",
+                "order": "Ordnung"
+            },
+            "errors": {
+                "no_sample_rate": "Warte auf gültige Abtastrate.",
+                "invalid_bandpass": "0 < Untergrenze < Obergrenze < {{nyquist}} Hz eingeben.",
+                "invalid_cutoff": "Grenzfrequenz zwischen 0 und {{nyquist}} Hz eingeben."
+            }
         }
     },
     "views": {

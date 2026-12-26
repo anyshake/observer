@@ -2,7 +2,11 @@ import { createRef, RefObject, useCallback, useRef, useState } from 'react';
 
 import { DequeChartHandle } from '../../components/chart/DequeChart';
 import { DequeSpectrogramHandle } from '../../components/chart/DequeSpectrogram';
-import type { IGroundMotion, IGroundMotionRecord } from '../../components/chart/groundMotion';
+import {
+    type IGroundMotion,
+    type IGroundMotionRecord,
+    peakGroundMotion
+} from '../../components/chart/groundMotion';
 import { RealTimeConstraints, RetentionConstraints } from '../../config/constraints';
 import { getSocketApiUrl } from '../../helpers/app/getSocketApiUrl';
 import { useSocket } from '../../helpers/request/useSocket';
@@ -17,7 +21,7 @@ export const useRealtimeStream = () => {
         Record<string, { id: string; index: number }>
     >({});
 
-    // Latest per-second peaks of each channel; null when the station has no metadata.
+    // Rolling 10-second peaks of each channel; null when the station has no metadata.
     const [groundMotion, setGroundMotion] = useState<Record<string, IGroundMotion>>({});
     // Per-second peaks kept for the longest retention, looked up while hovering the waveform.
     const motionHistoryRef = useRef<Record<string, IGroundMotionRecord[]>>({});
@@ -106,7 +110,6 @@ export const useRealtimeStream = () => {
                 for (const channel in channel_data) {
                     const { pga, pgv, pgd, data_array } = channel_data[channel];
                     const peaks = { pga: pga ?? null, pgv: pgv ?? null, pgd: pgd ?? null };
-                    motion[channel] = peaks;
 
                     // Records stay sorted by start; a stream restart clears older entries.
                     const records = (motionHistoryRef.current[channel] ?? []).filter(
@@ -114,8 +117,13 @@ export const useRealtimeStream = () => {
                     );
                     const duration =
                         sample_rate > 0 ? (data_array.length * 1000) / sample_rate : 1000;
-                    records.push({ start: record_time, end: record_time + duration, ...peaks });
+                    const end = record_time + duration;
+                    records.push({ start: record_time, end, ...peaks });
                     history[channel] = records;
+                    motion[channel] = peakGroundMotion(
+                        records,
+                        end - RealTimeConstraints.groundMotionWindow
+                    );
                 }
                 motionHistoryRef.current = history;
                 setGroundMotion(motion);

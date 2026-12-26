@@ -22,7 +22,8 @@
             "pgv_unit": "cm/s",
             "pgd_unit": "cm",
             "unavailable": "इस सेकंड के लिए ज़मीन की गति का डेटा उपलब्ध नहीं है",
-            "description": "प्रति सेकंड अधिकतम भू-गति"
+            "description": "प्रति सेकंड अधिकतम भू-गति",
+            "window_description": "पिछले {{seconds}} सेकंड में अधिकतम भू-गति"
         },
         "ThemeToggle": {
             "label": "थीम",
@@ -47,19 +48,73 @@
             "settings": {
                 "title": "स्पेक्ट्रोग्राम सेटिंग्स",
                 "min_db": "न्यूनतम dB",
-                "max_db": "अधिकतम dB"
+                "max_db": "अधिकतम dB",
+                "window_size": "विंडो लंबाई",
+                "window_size_placeholder": "सैंपल",
+                "window_size_hint": "कस्टम लंबाई: {{min}} – {{max}} सैंपल",
+                "apply": "लागू करें",
+                "reset": "रीसेट",
+                "freq_range": "आवृत्ति सीमा",
+                "min_freq": "न्यूनतम (Hz)",
+                "max_freq": "अधिकतम (Hz)",
+                "freq_range_hint": "सीमा: 0 – {{max}} Hz",
+                "freq_range_invalid": "0 ≤ न्यूनतम < अधिकतम ≤ {{max}} Hz दर्ज करें।"
             }
         },
         "DequeSpectrogram": {
             "settings": {
                 "title": "स्पेक्ट्रोग्राम सेटिंग्स",
                 "min_db": "न्यूनतम dB",
-                "max_db": "अधिकतम dB"
+                "max_db": "अधिकतम dB",
+                "window_size": "विंडो लंबाई",
+                "window_size_placeholder": "सैंपल",
+                "window_size_hint": "कस्टम लंबाई: {{min}} – {{max}} सैंपल",
+                "apply": "लागू करें",
+                "reset": "रीसेट",
+                "freq_range": "आवृत्ति सीमा",
+                "min_freq": "न्यूनतम (Hz)",
+                "max_freq": "अधिकतम (Hz)",
+                "freq_range_hint": "सीमा: 0 – {{max}} Hz",
+                "freq_range_invalid": "0 ≤ न्यूनतम < अधिकतम ≤ {{max}} Hz दर्ज करें।"
             }
         },
         "WorkspaceExportButton": {
             "export_button": "PNG निर्यात करें",
             "export_failed": "छवि निर्यात करने में विफल: {{message}}"
+        },
+        "WaveformFilter": {
+            "title": "वेवफ़ॉर्म फ़िल्टर",
+            "close": "बंद करें",
+            "apply": "लागू करें",
+            "reset": "रीसेट",
+            "types": {
+                "none": "बंद",
+                "bandpass": "बैंड-पास",
+                "highpass": "हाई-पास",
+                "lowpass": "लो-पास"
+            },
+            "presets": {
+                "title": "प्रीसेट",
+                "local": "स्थानीय (1–10 Hz)",
+                "regional": "क्षेत्रीय (0.5–5 Hz)",
+                "teleseismic": "दूरस्थ (0.05–0.5 Hz)",
+                "wideband": "वाइडबैंड (0.1–20 Hz)",
+                "remove_dc": "ड्रिफ्ट हटाएँ (HP 0.1 Hz)",
+                "lowpass_5hz": "लो-पास 5 Hz"
+            },
+            "custom": {
+                "title": "कस्टम",
+                "nyquist": "अधिकतम < {{value}} Hz",
+                "low_cutoff": "निम्न (Hz)",
+                "high_cutoff": "उच्च (Hz)",
+                "cutoff": "कटऑफ़ (Hz)",
+                "order": "क्रम"
+            },
+            "errors": {
+                "no_sample_rate": "मान्य सैंपल दर की प्रतीक्षा है।",
+                "invalid_bandpass": "0 < निम्न < उच्च < {{nyquist}} Hz दर्ज करें।",
+                "invalid_cutoff": "0 और {{nyquist}} Hz के बीच कटऑफ़ दर्ज करें।"
+            }
         }
     },
     "views": {

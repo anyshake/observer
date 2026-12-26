@@ -22,7 +22,8 @@
             "pgv_unit": "cm/s",
             "pgd_unit": "cm",
             "unavailable": "Немає даних про рух ґрунту за цю секунду",
-            "description": "Щосекундні пікові рухи ґрунту"
+            "description": "Щосекундні пікові рухи ґрунту",
+            "window_description": "Пікові рухи ґрунту за останні {{seconds}} с"
         },
         "ThemeToggle": {
             "label": "Тема",
@@ -47,19 +48,73 @@
             "settings": {
                 "title": "Налаштування спектрограми",
                 "min_db": "Мін. дБ",
-                "max_db": "Макс. дБ"
+                "max_db": "Макс. дБ",
+                "window_size": "Довжина вікна",
+                "window_size_placeholder": "Відліки",
+                "window_size_hint": "Власна довжина: {{min}} – {{max}} відліків",
+                "apply": "Застосувати",
+                "reset": "Скинути",
+                "freq_range": "Діапазон частот",
+                "min_freq": "Мін (Гц)",
+                "max_freq": "Макс (Гц)",
+                "freq_range_hint": "Діапазон: 0 – {{max}} Гц",
+                "freq_range_invalid": "Введіть 0 ≤ Мін < Макс ≤ {{max}} Гц."
             }
         },
         "DequeSpectrogram": {
             "settings": {
                 "title": "Налаштування спектрограми",
                 "min_db": "Мін. дБ",
-                "max_db": "Макс. дБ"
+                "max_db": "Макс. дБ",
+                "window_size": "Довжина вікна",
+                "window_size_placeholder": "Відліки",
+                "window_size_hint": "Власна довжина: {{min}} – {{max}} відліків",
+                "apply": "Застосувати",
+                "reset": "Скинути",
+                "freq_range": "Діапазон частот",
+                "min_freq": "Мін (Гц)",
+                "max_freq": "Макс (Гц)",
+                "freq_range_hint": "Діапазон: 0 – {{max}} Гц",
+                "freq_range_invalid": "Введіть 0 ≤ Мін < Макс ≤ {{max}} Гц."
             }
         },
         "WorkspaceExportButton": {
             "export_button": "Експорт у PNG",
             "export_failed": "Не вдалося експортувати зображення: {{message}}"
+        },
+        "WaveformFilter": {
+            "title": "Фільтр хвильової форми",
+            "close": "Закрити",
+            "apply": "Застосувати",
+            "reset": "Скинути",
+            "types": {
+                "none": "Вимк",
+                "bandpass": "Смуговий",
+                "highpass": "ФВЧ",
+                "lowpass": "ФНЧ"
+            },
+            "presets": {
+                "title": "Пресети",
+                "local": "Локальний (1–10 Гц)",
+                "regional": "Регіональний (0.5–5 Гц)",
+                "teleseismic": "Телесейсм. (0.05–0.5 Гц)",
+                "wideband": "Широкосмуговий (0.1–20 Гц)",
+                "remove_dc": "Прибрати дрейф (ФВЧ 0.1 Гц)",
+                "lowpass_5hz": "ФНЧ 5 Гц"
+            },
+            "custom": {
+                "title": "Власний",
+                "nyquist": "Макс < {{value}} Гц",
+                "low_cutoff": "Нижня (Гц)",
+                "high_cutoff": "Верхня (Гц)",
+                "cutoff": "Зріз (Гц)",
+                "order": "Порядок"
+            },
+            "errors": {
+                "no_sample_rate": "Очікування коректної частоти дискретизації.",
+                "invalid_bandpass": "Введіть 0 < Нижня < Верхня < {{nyquist}} Гц.",
+                "invalid_cutoff": "Введіть частоту зрізу між 0 та {{nyquist}} Гц."
+            }
         }
     },
     "views": {

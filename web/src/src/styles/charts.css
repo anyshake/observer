@@ -16,39 +16,140 @@
     }
 
     .app-spectrogram-toolbar-live {
-        @apply absolute top-5 left-15 flex items-center gap-1;
+        @apply absolute top-5 left-15 z-10 flex items-center gap-1;
     }
 
     .app-spectrogram-toolbar {
-        @apply absolute top-5 left-15 mr-15 flex flex-wrap items-center gap-1;
+        @apply absolute top-5 left-15 z-10 mr-15 flex flex-wrap items-center gap-1;
+    }
+
+    .app-waveform-toolbar {
+        @apply absolute top-2 left-2 z-10 flex items-center gap-1;
     }
 
     .app-spectrogram-button {
         @apply flex size-6 shrink-0 cursor-pointer items-center justify-center rounded bg-black/50 text-white opacity-50 transition-all hover:opacity-100;
     }
 
+    .app-spectrogram-button-active {
+        @apply bg-app-button/90 opacity-90 hover:opacity-100;
+    }
+
     .app-spectrogram-mode {
         @apply flex h-6 min-w-12 shrink-0 cursor-pointer items-center justify-center rounded bg-black/50 px-2 text-xs font-semibold text-white opacity-50 transition-all hover:opacity-100;
     }
 
-    .app-spectrogram-settings-overlay {
-        @apply absolute inset-0 z-10 flex cursor-default items-center justify-center rounded-md bg-black/50;
+    .app-spectrogram-mode-active {
+        @apply bg-app-button/90 opacity-90 hover:opacity-100;
     }
 
-    .app-spectrogram-settings-scroll {
+    .app-chart-settings-overlay {
+        @apply absolute inset-y-0 z-20 flex cursor-default items-center justify-center rounded-md bg-black/50;
+        left: 3px;
+        right: 3px;
+    }
+
+    .app-chart-settings-scroll {
         @apply max-h-full w-full overflow-y-auto px-4 py-2;
     }
 
-    .app-spectrogram-settings {
-        @apply mx-auto w-64 space-y-4 rounded bg-black/90 p-4 text-xs text-white;
+    .app-chart-settings {
+        @apply mx-auto w-full max-w-64 space-y-4 rounded bg-black/90 p-4 text-xs text-white;
+        color-scheme: dark;
     }
 
-    .app-spectrogram-settings-title {
-        @apply flex justify-between text-sm font-bold;
+    .app-chart-settings-title {
+        @apply flex items-center justify-between text-sm font-bold;
     }
 
-    .app-spectrogram-setting-label {
-        @apply mb-1 flex justify-between;
+    .app-chart-settings-close {
+        @apply cursor-pointer text-white/70 transition-colors hover:text-white;
+    }
+
+    .app-chart-setting-label {
+        @apply mb-1 flex items-center justify-between gap-2;
+    }
+
+    .app-chart-settings-section {
+        @apply space-y-2;
+    }
+
+    .app-chart-settings-section-divider {
+        @apply border-t border-white/15 pt-3;
+    }
+
+    .app-chart-settings-hint {
+        @apply text-[10px] text-white/60;
+    }
+
+    .app-chart-settings-chips {
+        @apply flex flex-wrap gap-1;
+    }
+
+    .app-chart-settings-grid-3 {
+        @apply grid grid-cols-3 gap-1;
+    }
+
+    .app-chart-settings-grid-4 {
+        @apply grid grid-cols-4 gap-1;
+    }
+
+    .app-chart-settings-chip {
+        @apply cursor-pointer rounded border border-white/20 bg-white/5 px-1.5 py-0.5 text-white/80 transition-colors hover:bg-white/15 hover:text-white disabled:cursor-not-allowed disabled:opacity-40;
+        font-size: 11px;
+    }
+
+    .app-chart-settings-chip-mono {
+        @apply font-mono tabular-nums;
+    }
+
+    .app-chart-settings-chip-active {
+        @apply border-app-primary bg-app-primary/30 font-semibold text-white;
+    }
+
+    .app-chart-settings-fields-2 {
+        @apply grid grid-cols-2 gap-1.5;
+    }
+
+    .app-chart-settings-fields {
+        @apply grid grid-cols-3 gap-1.5 pt-1;
+    }
+
+    .app-chart-settings-field {
+        @apply flex flex-col gap-0.5 text-[10px] text-white/75;
+    }
+
+    .app-chart-settings-row {
+        @apply flex items-center gap-1.5;
+    }
+
+    .app-chart-settings-input {
+        @apply w-full min-w-0 border border-white/25 bg-white/10 px-2 font-mono text-white tabular-nums shadow-none placeholder:text-white/40 focus:border-white/50 focus:outline-none;
+    }
+
+    .app-chart-settings-row > .app-chart-settings-input {
+        @apply w-auto flex-1;
+    }
+
+    .app-chart-settings-select {
+        @apply w-full border border-white/25 bg-white/10 pr-6 pl-2 font-mono text-white tabular-nums shadow-none focus:border-white/50 focus:outline-none;
+    }
+
+    .app-chart-settings-error {
+        @apply leading-4 text-rose-300;
+        font-size: 11px;
+    }
+
+    .app-chart-settings-footer {
+        @apply flex items-center justify-end gap-1.5 border-t border-white/15 pt-2;
+    }
+
+    .app-chart-settings-apply {
+        @apply bg-app-button hover:bg-app-button-hover shrink-0 border-0 text-white disabled:bg-white/15 disabled:text-white/40;
+    }
+
+    .app-chart-settings-reset {
+        @apply shrink-0 border border-white/25 bg-transparent text-white/80 hover:bg-white/15 hover:text-white disabled:opacity-40;
     }
 
     .app-spectrogram-speed {
@@ -85,7 +186,8 @@
     }
 
     .app-ground-motion {
-        @apply text-app-subtle flex min-w-0 flex-wrap items-center gap-x-3 font-sans text-[11px] leading-5 tabular-nums;
+        @apply text-app-subtle flex min-w-0 flex-wrap items-center gap-x-3 font-sans leading-5 tabular-nums;
+        font-size: 11px;
     }
 
     .app-ground-motion-item {
@@ -113,11 +215,13 @@
     }
 
     .app-ground-motion-overlay-time {
-        @apply text-app-heading mb-0.5 font-sans text-[11px] leading-4 font-semibold tabular-nums;
+        @apply text-app-heading mb-0.5 font-sans leading-4 font-semibold tabular-nums;
+        font-size: 11px;
     }
 
     .app-ground-motion-overlay-empty {
-        @apply text-app-subtle font-sans text-[11px] leading-5;
+        @apply text-app-subtle font-sans leading-5;
+        font-size: 11px;
     }
 
     .app-chart-hover-area {
@@ -125,7 +229,7 @@
     }
 
     .app-chart-panel-body {
-        @apply min-h-0 flex-1 pt-1;
+        @apply relative min-h-0 flex-1 pt-1;
     }
 
     .app-chart-split {

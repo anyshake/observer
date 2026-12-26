@@ -9,6 +9,7 @@ import {
     useRef
 } from 'react';
 
+import { filterTimeSeries, type WaveformFilterConfig } from '../../helpers/dsp/waveformFilter';
 import TimeSeriesBuffer from '../../helpers/storage/TimeSeriesBuffer';
 import { getChartAxis } from '../../styles/chartTheme';
 import { useThemeColors } from '../../styles/useThemeColors';
@@ -38,6 +39,8 @@ interface IDequeChart {
     readonly yPosition?: 'left' | 'right';
     readonly minSpanValue?: number;
     readonly maxDuration?: number; // Buffer duration in seconds
+    readonly sampleRate?: number;
+    readonly filter?: WaveformFilterConfig;
     readonly paused?: boolean;
     readonly onVisibleSamples?: VisibleSamplesHandler;
     readonly onPlotBounds?: PlotBoundsHandler;
@@ -59,6 +62,8 @@ export const DequeChart = memo(
                 yPosition = 'left',
                 maxDuration = 60,
                 minSpanValue,
+                sampleRate = 0,
+                filter,
                 paused = false,
                 onVisibleSamples,
                 onPlotBounds,
@@ -77,14 +82,31 @@ export const DequeChart = memo(
             const needsUpdateRef = useRef(false);
             const pausedRef = useRef(paused);
             const maxDurationRef = useRef(maxDuration);
+            const sampleRateRef = useRef(sampleRate);
+            const filterRef = useRef(filter);
             const resizeOnDrawRef = useRef(false);
             const scheduleRef = useRef<() => void>(() => {});
             pausedRef.current = paused;
             maxDurationRef.current = maxDuration;
+            if (sampleRate > 0) {
+                sampleRateRef.current = sampleRate;
+            }
+            filterRef.current = filter;
+
+            const getDisplayData = useCallback(
+                () =>
+                    filterTimeSeries(
+                        bufferRef.current.getData(),
+                        filterRef.current,
+                        sampleRateRef.current
+                    ),
+                []
+            );
+
             const { onEvents, notify, reset } = useVisibleSamples(() => {
                 const endTime = bufferRef.current.getEndTime();
                 return {
-                    points: bufferRef.current.getSamples(),
+                    points: getDisplayData(),
                     extent: [endTime - maxDurationRef.current * 1000, endTime]
                 };
             }, onVisibleSamples);
@@ -112,7 +134,7 @@ export const DequeChart = memo(
                         resizeOnDrawRef.current = false;
                         instance.resize();
                     }
-                    const data = bufferRef.current.getData();
+                    const data = getDisplayData();
                     const endTime = bufferRef.current.getEndTime();
                     const startTime = endTime - maxDurationRef.current * 1000;
                     instance.setOption(
@@ -134,8 +156,11 @@ export const DequeChart = memo(
             };
 
             const addData = useCallback(
-                (values: number[], recordTime: number, currentTime: number, sampleRate: number) => {
-                    bufferRef.current.addData(values, recordTime, currentTime, sampleRate);
+                (values: number[], recordTime: number, currentTime: number, sr: number) => {
+                    if (sr > 0) {
+                        sampleRateRef.current = sr;
+                    }
+                    bufferRef.current.addData(values, recordTime, currentTime, sr);
                     needsUpdateRef.current = true;
                     if (!pausedRef.current) {
                         scheduleRef.current();
@@ -185,9 +210,16 @@ export const DequeChart = memo(
                 };
             }, [paused]);
 
+            useEffect(() => {
+                needsUpdateRef.current = true;
+                if (!pausedRef.current) {
+                    scheduleRef.current();
+                }
+            }, [filter, sampleRate]);
+
             const option = useMemo(() => {
                 // Theme changes repaint buffered samples without resetting the live stream.
-                const data = bufferRef.current.getData();
+                const data = getDisplayData();
                 const endTime = data.length ? bufferRef.current.getEndTime() : Date.now() + 1000;
                 return {
                     animation,
@@ -244,7 +276,8 @@ export const DequeChart = memo(
                 seriesColor,
                 lineWidth,
                 zoom,
-                minSpanValue
+                minSpanValue,
+                getDisplayData
             ]);
             useEffect(() => reset(), [option, reset]);
 
