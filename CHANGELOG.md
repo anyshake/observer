@@ -2,6 +2,39 @@
 
 Starting from v2.2.5, all notable changes to this project will be documented in this file.
 
+## v4.13.0
+
+### Release Notes
+
+This release introduces **end-to-end streaming for waveform queries, helicorder rendering, exports, file downloads, and software upgrades**, substantially lowering peak memory usage so all services can run comfortably on memory-constrained devices.
+
+It also adds **automatic hardware reconnection** when WatchCat is active, and **configurable login authentication settings** including CAPTCHA toggling, JWT lifetime, and a public login message.
+
+### New Features
+
+- Added automatic hardware reconnection to the WatchCat service when the serial or TCP link drops, retrying once per second up to a configurable timeout (2–300 s, default 30 s) while keeping Explorer subscriber buses alive across reconnects.
+- Added configurable station authentication settings to toggle login CAPTCHA, set JWT token lifetime (1–168 hours, default 24 hours), and display an optional public login message before sign-in across all 24 interface languages.
+- Added streaming SeedLink history backfill (`StreamHistory` via `slgo` v0.5.0) and expanded the SeedLink history window from 1 hour to 24 hours.
+
+### Improvements
+
+- Switched Helicorder plotting to `heligo` v0.3.0 streaming block rendering (`StreamBlocks` and `RenderFile`) with a single-pass multi-channel fan-out that renders all channels concurrently from one database scan, removing the `cache_storage` and `cache_path` settings.
+- Streamed software upgrade downloads, zip extraction, and checksum verification through temporary files, and streamed MiniSEED and Helicorder asset downloads via `http.ServeContent` instead of loading entire files into memory.
+- Streamed TXT, MiniSEED, and WAV data exports through bounded buffers—eliminating intermediate full-rate sample copies in WAV encoding—and added an explicit 1-hour export window limit.
+- Removed the DAO-level query window limit so each service enforces its own window, clipped per-day shard queries to calendar day boundaries, switched Winston history queries to `SeisRecordsQueryEach`, merged FDSNWS `dataselect` records in place while streaming, and added concurrency and sample-count limits to Winston and FDSNWS `dataselect`.
+- Replaced the `ristretto` JWT user role cache with a lightweight bounded TTL cache, removed the `ristretto` dependency, and reduced SQLite page cache usage (`cache_size(-8000)`, `temp_store(DEFAULT)`).
+- Streamlined the home dashboard UI with health tile icons, a link quality tile, and cleaner status cards.
+- Upgraded `tailscale.com` to v1.106.7 (updating Go to 1.27.4 and the Windows 7 legacy toolchain to v1.27.5-1), `heligo` to v0.3.0, and `slgo` to v0.5.0.
+- Added a Contributor License Agreement (CLA) workflow and clarified AGPLv3 commercial use documentation.
+
+### Bug Fixes
+
+- Fixed Explorer protocol v3 GNSS decoding to discard partial records on timeline discontinuities so samples after a dropped or rejected packet are not shifted early.
+- Fixed Forwarder `AT+REALTIME` command handling to reassemble commands split across TCP reads, accept LF-only terminators, process coalesced commands in order, and bound pending line buffers (#47).
+- Fixed SQLite (`modernc`) transaction rollback after failed commits so subsequent write retries succeed cleanly.
+- Fixed SAC export filenames using the station code instead of the location code.
+- Fixed typos across log messages, service configuration descriptions, documentation, and identifiers.
+
 ## v4.12.0
 
 ### Release Notes
