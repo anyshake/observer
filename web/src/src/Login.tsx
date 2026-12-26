@@ -33,6 +33,19 @@ interface ILogin {
     readonly onSwitchLocale: (newLocale: string) => void;
 }
 
+interface IPreAuthData {
+    public_key: string;
+    captcha_id: string;
+    challenge_id: string;
+    challenge_seed: string;
+    captcha_img: string;
+    captcha_enabled: boolean;
+    login_message: string;
+    error: boolean;
+}
+
+class CaptchaRequiredError extends Error {}
+
 export const Login = ({ currentLocale, locales, onSwitchLocale }: ILogin) => {
     const { t } = useTranslation();
     useEffect(() => {
@@ -42,7 +55,7 @@ export const Login = ({ currentLocale, locales, onSwitchLocale }: ILogin) => {
     // State for pre-authentication data (captcha, encrypt key, etc.)
     const [preAuthExpiresAt, setPreAuthExpiresAt] = useState(0);
     const [captchaSecondsRemaining, setCaptchaSecondsRemaining] = useState(0);
-    const [preAuthData, setPreAuthData] = useState({
+    const [preAuthData, setPreAuthData] = useState<IPreAuthData>({
         public_key: '',
         captcha_id: '',
         challenge_id: '',
@@ -53,7 +66,7 @@ export const Login = ({ currentLocale, locales, onSwitchLocale }: ILogin) => {
         error: false
     });
     const getPreAuthData = useCallback(
-        async (notify: boolean) => {
+        async (notify: boolean): Promise<IPreAuthData | null> => {
             setPreAuthExpiresAt(0);
             setCaptchaSecondsRemaining(0);
             setPreAuthData((previous) => ({
@@ -86,27 +99,28 @@ export const Login = ({ currentLocale, locales, onSwitchLocale }: ILogin) => {
                 }
                 return result;
             };
-            const res = (
-                notify
-                    ? await sendPromiseAlert(
-                          requestFn(true),
-                          t('Login.captcha.refreshing'),
-                          t('Login.captcha.refresh_success'),
-                          t('Login.captcha.refresh_error')
-                      )
-                    : await requestFn(false)
-            )!;
+            const res = notify
+                ? await sendPromiseAlert(
+                      requestFn(true),
+                      t('Login.captcha.refreshing'),
+                      t('Login.captcha.refresh_success'),
+                      t('Login.captcha.refresh_error')
+                  )
+                : await requestFn(false);
             if (res?.data) {
                 const { ttl, captcha_img, ...data } = res.data;
-                setPreAuthData({
+                const nextPreAuth: IPreAuthData = {
                     ...data,
                     error: false,
                     captcha_enabled: data.captcha_enabled ?? true,
                     captcha_img: captcha_img ? `data:image/png;base64,${captcha_img}` : ''
-                });
+                };
+                setPreAuthData(nextPreAuth);
                 setPreAuthExpiresAt(Date.now() + ttl);
                 setCaptchaSecondsRemaining(Math.ceil(ttl / 1000));
+                return nextPreAuth;
             }
+            return null;
         },
         [t]
     );
@@ -138,7 +152,12 @@ export const Login = ({ currentLocale, locales, onSwitchLocale }: ILogin) => {
     }, [preAuthExpiresAt, getPreAuthData, preAuthData.captcha_enabled]);
 
     const { setCredential, credential } = useCredentialStore();
-    const handleLoginSubmit = async (username: string, password: string, captcha: string) => {
+    const handleLoginSubmit = async (
+        activePreAuth: IPreAuthData,
+        username: string,
+        password: string,
+        captcha: string
+    ) => {
         const encrypt = async (secret: Uint8Array, data: Uint8Array, aad: Uint8Array) => {
             const key = hkdf(sha512, secret, new Uint8Array([]), new Uint8Array([]), 32);
             const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -152,7 +171,7 @@ export const Login = ({ currentLocale, locales, onSwitchLocale }: ILogin) => {
             return Buffer.from(payload).toString('base64');
         };
 
-        const publicKey = util.decode64(preAuthData.public_key);
+        const publicKey = util.decode64(activePreAuth.public_key);
         const sessionId = md.sha512.create().update(publicKey).digest().toHex();
         const sessionIdBuffer = Buffer.from(sessionId);
 
@@ -174,7 +193,7 @@ export const Login = ({ currentLocale, locales, onSwitchLocale }: ILogin) => {
             sessionIdBuffer
         );
 
-        const { nonce, hash } = await solvePoWChallenge(preAuthData.challenge_seed);
+        const { nonce, hash } = await solvePoWChallenge(activePreAuth.challenge_seed);
         const res = await ApiClient.request<{ token: string; life_time: number }>({
             url: getRestfulApiUrl('/auth'),
             method: 'post',
@@ -184,11 +203,11 @@ export const Login = ({ currentLocale, locales, onSwitchLocale }: ILogin) => {
                 nonce: encryptedNonce,
                 secret: encryptedSecret,
                 payload: encryptedPayload,
-                ...(preAuthData.captcha_enabled && {
+                ...(activePreAuth.captcha_enabled && {
                     captcha_val: captcha,
-                    captcha_id: preAuthData.captcha_id
+                    captcha_id: activePreAuth.captcha_id
                 }),
-                challenge_id: preAuthData.challenge_id,
+                challenge_id: activePreAuth.challenge_id,
                 challenge_solution: `${nonce}:${hash}`
             }
         });
@@ -267,19 +286,52 @@ export const Login = ({ currentLocale, locales, onSwitchLocale }: ILogin) => {
                                 { username, password, captcha },
                                 { setSubmitting }
                             ) => {
+                                let shouldRefreshPreAuth = true;
                                 try {
                                     await sendPromiseAlert(
-                                        handleLoginSubmit(username, password, captcha),
+                                        (async () => {
+                                            let activePreAuth = preAuthData;
+                                            if (
+                                                !activePreAuth.challenge_id ||
+                                                !activePreAuth.public_key ||
+                                                activePreAuth.error
+                                            ) {
+                                                const refreshed = await getPreAuthData(false);
+                                                if (!refreshed) {
+                                                    shouldRefreshPreAuth = false;
+                                                    throw new Error('preauth failed');
+                                                }
+                                                activePreAuth = refreshed;
+                                                if (
+                                                    activePreAuth.captcha_enabled &&
+                                                    !captcha.trim()
+                                                ) {
+                                                    shouldRefreshPreAuth = false;
+                                                    throw new CaptchaRequiredError();
+                                                }
+                                            }
+                                            await handleLoginSubmit(
+                                                activePreAuth,
+                                                username,
+                                                password,
+                                                captcha
+                                            );
+                                        })(),
                                         t('Login.signin.loading'),
                                         t('Login.signin.success'),
-                                        () => {
+                                        (reason) => {
                                             setSubmitting(false);
+                                            if (reason instanceof CaptchaRequiredError) {
+                                                return t('Login.captcha.placeholder');
+                                            }
                                             return t('Login.signin.error');
                                         },
                                         false
                                     );
                                 } catch {
-                                    getPreAuthData(false);
+                                    if (shouldRefreshPreAuth) {
+                                        getPreAuthData(false);
+                                    }
                                 }
                             }}
                         >
@@ -395,25 +447,14 @@ export const Login = ({ currentLocale, locales, onSwitchLocale }: ILogin) => {
                                         </div>
                                     )}
 
-                                    {!preAuthData.captcha_enabled && preAuthData.error && (
-                                        <button
-                                            type="button"
-                                            className="btn"
-                                            onClick={() => getPreAuthData(false)}
-                                        >
-                                            <Icon path={mdiRefreshCircle} size={1} />
-                                            {t('views.Settings.About.third_party.retry')}
-                                        </button>
-                                    )}
-
                                     <button
                                         className="btn app-button-primary app-button-login"
                                         type="submit"
                                         disabled={
                                             isSubmitting ||
-                                            !preAuthData.challenge_id ||
                                             (preAuthData.captcha_enabled &&
-                                                !preAuthData.captcha_img) ||
+                                                (!preAuthData.challenge_id ||
+                                                    !preAuthData.captcha_img)) ||
                                             credential.token.length > 0
                                         }
                                     >
